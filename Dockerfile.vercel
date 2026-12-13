@@ -1,0 +1,30 @@
+# Multi-stage build for Vercel Container Function (Java 17 Spring Boot + C++17 Triage Engine)
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+WORKDIR /workspace
+
+# Install g++ to compile the C++17 Emergency Triage & Telemetry Engine
+RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
+
+COPY cpp-engine ./cpp-engine
+RUN g++ -std=c++17 -O2 -Wall -Wextra -Icpp-engine/include cpp-engine/src/triage_engine.cpp -o /workspace/triage_engine
+
+COPY backend/pom.xml ./backend/pom.xml
+RUN mvn -f backend/pom.xml dependency:go-offline -B
+
+COPY backend/src ./backend/src
+RUN mvn -f backend/pom.xml clean package -DskipTests -B
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+
+COPY --from=build /workspace/backend/target/*.jar /app/app.jar
+COPY --from=build /workspace/triage_engine /app/triage_engine
+RUN chmod +x /app/triage_engine && mkdir -p /tmp/uploads/lab-reports
+
+ENV DHMS_CPP_TRIAGE_BIN=/app/triage_engine
+ENV DHMS_UPLOAD_DIR=/tmp/uploads/lab-reports
+ENV PORT=80
+
+EXPOSE 80
+
+ENTRYPOINT ["sh", "-c", "exec java -XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -Dserver.port=${PORT:-80} -jar /app/app.jar"]

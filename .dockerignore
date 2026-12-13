@@ -1,0 +1,7 @@
+backend/target/
+uploads/
+database/backups/
+.git/
+*.log
+*.exe
+.env

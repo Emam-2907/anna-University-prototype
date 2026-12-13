@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nurse Workstation – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="brand.name">MedCore Digital Hospital</h1>
+            <p class="brand-subtitle" id="nurse-topbar-sub">Nurse Care Workstation</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <a href="/emergency.html" class="btn btn-danger btn-sm" data-i18n="btn.emergency.console">Emergency Console</a>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="refresh-btn" class="btn btn-outline btn-sm" data-i18n="btn.refresh">Refresh</button>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <button type="button" class="nav-item active" data-section="overview" data-i18n="nav.overview">Overview</button>
+        <button type="button" class="nav-item" data-section="vitals" data-i18n="nav.monitoring">Vitals & MAR</button>
+        <button type="button" class="nav-item" data-section="alerts" data-i18n="nav.notifications">Alerts & Emergency</button>
+    </aside>
+
+    <main class="main-content">
+        <section id="sec-overview" class="dash-section">
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Nurse ID</div><p class="kpi-value" id="kpi-nrs-code">-</p></div>
+                <div class="kpi-card"><div class="kpi-label">Ward</div><p class="kpi-value" id="kpi-nrs-ward" style="font-size:1.1rem;">-</p></div>
+                <div class="kpi-card"><div class="kpi-label">Assigned Patients</div><p class="kpi-value" id="kpi-nrs-patients">0</p></div>
+                <div class="kpi-card"><div class="kpi-label">Open Vital Alerts</div><p class="kpi-value" id="kpi-nrs-alerts" style="color:#dc2626;">0</p></div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Shift Status</h2></div>
+                <form id="nurse-shift-form" style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+                    <select id="nrs-shift-sel" style="width:auto;">
+                        <option value="ON_DUTY">On Duty</option>
+                        <option value="BREAK">On Break</option>
+                        <option value="OFF_DUTY">Off Duty</option>
+                    </select>
+                    <button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.save">Update Shift</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Assigned Patients, Care Schedules & Doctor Instructions</h2></div>
+                <div id="nurse-assignments-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <section id="sec-vitals" class="dash-section hidden">
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Record Vital Signs</h2></div>
+                    <form id="nurse-vitals-form">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="nv-pat">Assigned Patient</label><select id="nv-pat" required></select></div>
+                            <div class="form-group"><label for="nv-hr">Heart Rate (bpm)</label><input id="nv-hr" type="number" min="20" max="260" value="80" required></div>
+                            <div class="form-group"><label for="nv-sbp">Systolic BP</label><input id="nv-sbp" type="number" min="40" max="280" value="120" required></div>
+                            <div class="form-group"><label for="nv-dbp">Diastolic BP</label><input id="nv-dbp" type="number" min="20" max="180" value="80" required></div>
+                            <div class="form-group"><label for="nv-spo2">SpO2 (%)</label><input id="nv-spo2" type="number" min="40" max="100" value="98" required></div>
+                            <div class="form-group"><label for="nv-temp">Temp (°C)</label><input id="nv-temp" type="number" step="0.1" min="30" max="45" value="36.8" required></div>
+                            <div class="form-group full"><label for="nv-notes">Observations</label><input id="nv-notes" type="text"></div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-primary btn-sm" data-i18n="btn.save">Save Vitals</button></div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Medication Administration Record (MAR)</h2></div>
+                    <form id="nurse-mar-form">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="mar-pat">Assigned Patient</label><select id="mar-pat" required></select></div>
+                            <div class="form-group"><label for="mar-med">Medicine</label><select id="mar-med" required></select></div>
+                            <div class="form-group"><label for="mar-dose">Dosage Given</label><input id="mar-dose" type="text" required placeholder="650 mg"></div>
+                            <div class="form-group"><label for="mar-route">Route</label>
+                                <select id="mar-route"><option value="ORAL">Oral</option><option value="IV">IV</option><option value="IM">IM</option><option value="INHALATION">Inhalation</option></select>
+                            </div>
+                            <div class="form-group"><label for="mar-status">Status</label>
+                                <select id="mar-status"><option value="ADMINISTERED">Administered</option><option value="HELD">Held</option><option value="REFUSED">Refused</option></select>
+                            </div>
+                            <div class="form-group"><label for="mar-notes">Clinical Notes</label><input id="mar-notes" type="text"></div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.submit">Record MAR</button></div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Update Patient Condition</h2></div>
+                <form id="nurse-condition-form" class="form-grid">
+                    <div class="form-group"><label for="nc-pat">Assigned Patient</label><select id="nc-pat" required></select></div>
+                    <div class="form-group"><label for="nc-status">Care Status</label>
+                        <select id="nc-status"><option value="STABLE">Stable</option><option value="OBSERVATION">Observation</option><option value="CRITICAL">Critical</option></select>
+                    </div>
+                    <div class="form-group full"><label for="nc-notes">Condition Notes</label><input id="nc-notes" type="text" required minlength="2"></div>
+                    <div class="form-group full" style="align-items:flex-end;"><button type="submit" class="btn btn-primary btn-sm" data-i18n="btn.save">Update Condition</button></div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Recent Medication Administration Log</h2></div>
+                <div id="nurse-mar-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <section id="sec-alerts" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Active Vital Monitoring Alerts</h2></div>
+                <div id="nurse-open-alerts"></div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Notifications & Emergency Alerts</h2></div>
+                <div id="nurse-notifications-list"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/nurse-dashboard.js"></script>
+</body>
+</html>

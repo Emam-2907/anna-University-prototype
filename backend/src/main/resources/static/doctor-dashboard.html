@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Workstation – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body class="doctor-theme">
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="brand.name">MedCore Digital Hospital</h1>
+            <p class="brand-subtitle" id="doctor-topbar-sub">Doctor Clinical Workstation</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <a href="/telemedicine.html" class="btn btn-primary btn-sm" data-i18n="nav.telemedicine">Telemedicine</a>
+        <a href="/emergency.html" class="btn btn-danger btn-sm" data-i18n="btn.emergency.console">Emergency Console</a>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="refresh-btn" class="btn btn-outline btn-sm" data-i18n="btn.refresh">Refresh</button>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <button type="button" class="nav-item active" data-section="overview" data-i18n="nav.overview">Overview</button>
+        <button type="button" class="nav-item" data-section="schedule" data-i18n="nav.schedule">Daily Schedule</button>
+        <button type="button" class="nav-item" data-section="patients" data-i18n="nav.patients">Authorized Patients</button>
+        <button type="button" class="nav-item" data-section="clinical" data-i18n="nav.clinical">Clinical Actions</button>
+        <button type="button" class="nav-item" data-section="monitoring" data-i18n="nav.monitoring">Vitals & Alerts</button>
+        <button type="button" class="nav-item" data-section="ai-support" data-i18n="nav.ai">AI Clinical Support</button>
+        <button type="button" class="nav-item" data-section="operations" data-i18n="nav.operations">Beds, Lab & Pharmacy</button>
+        <button type="button" class="nav-item" data-section="hospital-billing" data-i18n="nav.hospital.billing">Hospital Billing & Audits</button>
+        <button type="button" class="nav-item" data-section="integrations" data-i18n="nav.integrations">Plugin Status</button>
+        <button type="button" class="nav-item" data-section="notifications" data-i18n="nav.notifications">Notifications</button>
+    </aside>
+
+    <main class="main-content">
+        <!-- OVERVIEW -->
+        <section id="sec-overview" class="dash-section">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.doctor.code">Doctor ID</div>
+                    <p class="kpi-value" id="kpi-doc-code">-</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.specialization">Specialization</div>
+                    <p class="kpi-value" id="kpi-doc-spec" style="font-size:1.1rem;">-</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.assigned.patients">Authorized Patients</div>
+                    <p class="kpi-value" id="kpi-doc-patients">0</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.attention.needed">Require Attention</div>
+                    <p class="kpi-value" id="kpi-doc-attention" style="color:#dc2626;">0</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.active.emergencies">Active Emergencies</div>
+                    <p class="kpi-value" id="kpi-doc-emergencies">0</p>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Duty & Availability Controls</h2>
+                    </div>
+                    <form id="doc-availability-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="doc-status-sel">Availability Status</label>
+                                <select id="doc-status-sel">
+                                    <option value="AVAILABLE">Available</option>
+                                    <option value="IN_CONSULTATION">In Consultation</option>
+                                    <option value="ON_EMERGENCY">On Emergency</option>
+                                    <option value="OFF_DUTY">Off Duty</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="justify-content:center;flex-direction:row;align-items:center;gap:0.5rem;">
+                                <input id="doc-em-duty" type="checkbox" style="width:auto;">
+                                <label for="doc-em-duty" style="margin:0;" data-i18n="field.emergency.duty">Emergency Duty</label>
+                            </div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;">
+                            <button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.save">Save</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Patient Acuity & Attention Overview</h2>
+                    </div>
+                    <div id="doctor-acuity-chart" class="chart-box"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Patients Requiring Clinical Attention</h2>
+                </div>
+                <div id="attention-patients-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- SCHEDULE -->
+        <section id="sec-schedule" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.schedule">Daily Appointment Schedule</h2>
+                </div>
+                <div id="schedule-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- AUTHORIZED PATIENTS & DOSSIER -->
+        <section id="sec-patients" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.patients">Authorized Patient List</h2>
+                </div>
+                <div id="authorized-patients-table" class="table-wrap"></div>
+            </div>
+
+            <div id="patient-dossier-card" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-title" id="dossier-title">Patient Clinical Dossier</h2>
+                </div>
+                <div id="dossier-body"></div>
+            </div>
+        </section>
+
+        <!-- CLINICAL ACTIONS -->
+        <section id="sec-clinical" class="dash-section hidden">
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Record Consultation & Treatment Progress</h2>
+                    </div>
+                    <form id="consultation-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="con-patient">Authorized Patient</label>
+                                <select id="con-patient" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="con-progress" data-i18n="med.progress">Treatment Progress</label>
+                                <select id="con-progress" required>
+                                    <option value="ACTIVE">Active</option>
+                                    <option value="IMPROVING">Improving</option>
+                                    <option value="MONITORING">Monitoring</option>
+                                    <option value="CRITICAL">Critical</option>
+                                    <option value="COMPLETED">Completed</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label for="con-complaint">Chief Complaint</label>
+                                <input id="con-complaint" type="text" required minlength="3">
+                            </div>
+                            <div class="form-group full">
+                                <label for="con-diagnosis" data-i18n="med.diagnosis">Diagnosis</label>
+                                <input id="con-diagnosis" type="text" required minlength="3">
+                            </div>
+                            <div class="form-group full">
+                                <label for="con-plan" data-i18n="med.treatment">Treatment Plan</label>
+                                <textarea id="con-plan" rows="3" required minlength="3"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="con-vitals" data-i18n="med.vitals">Vitals Summary</label>
+                                <input id="con-vitals" type="text" placeholder="BP 120/80, HR 76, SpO2 98%">
+                            </div>
+                            <div class="form-group" style="justify-content:center;flex-direction:row;align-items:center;gap:0.5rem;">
+                                <input id="con-attention" type="checkbox" style="width:auto;">
+                                <label for="con-attention" style="margin:0;">Flag Clinical Attention Required</label>
+                            </div>
+                        </div>
+                        <div style="margin-top:1rem;text-align:right;">
+                            <button type="submit" class="btn btn-teal" data-i18n="btn.submit">Submit</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Issue Digital Prescription</h2>
+                    </div>
+                    <form id="prescription-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="rx-patient">Authorized Patient</label>
+                                <select id="rx-patient" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="rx-medicine" data-i18n="med.medicine">Medicine</label>
+                                <select id="rx-medicine" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="rx-dosage" data-i18n="med.dosage">Dosage</label>
+                                <input id="rx-dosage" type="text" required placeholder="1 tablet">
+                            </div>
+                            <div class="form-group">
+                                <label for="rx-freq" data-i18n="med.frequency">Frequency</label>
+                                <input id="rx-freq" type="text" required placeholder="Twice daily after food">
+                            </div>
+                            <div class="form-group">
+                                <label for="rx-days" data-i18n="med.duration">Duration (Days)</label>
+                                <input id="rx-days" type="number" min="1" max="365" value="5" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="rx-qty">Quantity</label>
+                                <input id="rx-qty" type="number" min="1" max="500" value="10" required>
+                            </div>
+                            <div class="form-group full">
+                                <label for="rx-instructions">Clinical Instructions</label>
+                                <input id="rx-instructions" type="text">
+                            </div>
+                        </div>
+                        <div style="margin-top:1rem;text-align:right;">
+                            <button type="submit" class="btn btn-primary" data-i18n="btn.submit">Issue Prescription</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Recommend Diagnostic Test</h2>
+                    </div>
+                    <form id="test-recommend-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="tst-patient">Authorized Patient</label>
+                                <select id="tst-patient" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="tst-category" data-i18n="med.test.category">Category</label>
+                                <select id="tst-category" required>
+                                    <option value="HEMATOLOGY">Hematology / Blood</option>
+                                    <option value="BIOCHEMISTRY">Biochemistry</option>
+                                    <option value="RADIOLOGY">Radiology / Imaging</option>
+                                    <option value="CARDIOLOGY">Cardiology (ECG/Echo)</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label for="tst-name" data-i18n="med.test.name">Test Name</label>
+                                <input id="tst-name" type="text" required placeholder="Complete Blood Count (CBC)">
+                            </div>
+                            <div class="form-group full">
+                                <label for="tst-notes">Recommendation Notes</label>
+                                <input id="tst-notes" type="text">
+                            </div>
+                        </div>
+                        <div style="margin-top:1rem;text-align:right;">
+                            <button type="submit" class="btn btn-teal" data-i18n="btn.submit">Recommend Test</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Update Patient Care Status</h2>
+                    </div>
+                    <form id="patient-status-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="st-patient">Authorized Patient</label>
+                                <select id="st-patient" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="st-care-status" data-i18n="kpi.care.status">Care Status</label>
+                                <select id="st-care-status" required>
+                                    <option value="STABLE">Stable</option>
+                                    <option value="OBSERVATION">Observation</option>
+                                    <option value="CRITICAL">Critical</option>
+                                    <option value="DISCHARGED">Discharged</option>
+                                </select>
+                            </div>
+                            <div class="form-group full">
+                                <label for="st-notes">Clinical Reason</label>
+                                <input id="st-notes" type="text">
+                            </div>
+                        </div>
+                        <div style="margin-top:1rem;text-align:right;">
+                            <button type="submit" class="btn btn-primary" data-i18n="btn.save">Update Status</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- HEALTH MONITORING & ALERTS -->
+        <section id="sec-monitoring" class="dash-section hidden">
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Record Patient Vital Signs</h2></div>
+                    <form id="doc-vitals-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="mon-patient">Patient</label>
+                                <select id="mon-patient" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="mon-hr">Heart Rate (bpm)</label>
+                                <input id="mon-hr" type="number" min="20" max="260" value="78" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mon-sbp">Systolic BP</label>
+                                <input id="mon-sbp" type="number" min="40" max="280" value="120" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mon-dbp">Diastolic BP</label>
+                                <input id="mon-dbp" type="number" min="20" max="180" value="80" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mon-spo2">SpO2 (%)</label>
+                                <input id="mon-spo2" type="number" min="40" max="100" value="98" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mon-temp">Temp (°C)</label>
+                                <input id="mon-temp" type="number" step="0.1" min="30" max="45" value="36.8" required>
+                            </div>
+                            <div class="form-group full">
+                                <label for="mon-notes">Clinical Notes</label>
+                                <input id="mon-notes" type="text">
+                            </div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;">
+                            <button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.save">Save Vitals</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Open Critical Monitoring Alerts</h2></div>
+                    <div id="doc-open-alerts"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI CLINICAL SUPPORT -->
+        <section id="sec-ai-support" class="dash-section hidden">
+            <div class="alert alert-warn" data-i18n="ai.disclaimer">
+                Advisory Clinical Support Only: AI suggestions require physician review and approval. AI never diagnoses or prescribes independently.
+            </div>
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Generate AI-Assisted Clinical Analysis</h2></div>
+                <form id="ai-analyze-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="ai-patient">Authorized Patient</label>
+                            <select id="ai-patient" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ai-type">Analysis Type</label>
+                            <select id="ai-type" required>
+                                <option value="HISTORY_SUMMARY">Patient History Summary</option>
+                                <option value="REPORT_SUMMARY">Medical Report Summarization</option>
+                                <option value="MEDICATION_CONFLICT">Medication Conflict & Allergy Check</option>
+                                <option value="RISK_ANALYSIS">Clinical Risk Analysis</option>
+                                <option value="TREND_ANALYSIS">Health Trend Analysis</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;">
+                        <button type="submit" class="btn btn-primary btn-sm">Run Advisory Analysis</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">AI Suggestions Awaiting / Reviewed by Doctor</h2></div>
+                <div id="ai-records-list"></div>
+            </div>
+        </section>
+
+        <!-- BEDS, LAB & PHARMACY -->
+        <section id="sec-operations" class="dash-section hidden">
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Admit Patient to Bed</h2></div>
+                    <form id="doc-admit-form">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="adm-pat">Patient</label><select id="adm-pat" required></select></div>
+                            <div class="form-group"><label for="adm-bed">Available Bed</label><select id="adm-bed" required></select></div>
+                            <div class="form-group"><label for="adm-type">Type</label>
+                                <select id="adm-type"><option value="PLANNED">Planned</option><option value="EMERGENCY">Emergency</option><option value="ICU_TRANSFER">ICU Transfer</option></select>
+                            </div>
+                            <div class="form-group"><label for="adm-reason">Reason</label><input id="adm-reason" type="text" required minlength="3"></div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-teal btn-sm">Admit Patient</button></div>
+                    </form>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Book Laboratory Test</h2></div>
+                    <form id="doc-book-lab-form">
+                        <div class="form-grid">
+                            <div class="form-group"><label for="lab-pat">Patient</label><select id="lab-pat" required></select></div>
+                            <div class="form-group"><label for="lab-test-sel">Lab Test</label><select id="lab-test-sel" required></select></div>
+                        </div>
+                        <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-primary btn-sm">Order Lab Test</button></div>
+                    </form>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Active Admissions & Bed Status</h2></div>
+                <div id="doc-beds-table" class="table-wrap"></div>
+            </div>
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Laboratory Reports Queue</h2></div>
+                    <div id="doc-lab-queue" class="table-wrap"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Pharmacy Pending Prescriptions</h2></div>
+                    <div id="doc-pharmacy-queue" class="table-wrap"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HOSPITAL BILLING & AUDIT LOGS -->
+        <section id="sec-hospital-billing" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Add Authorized Charge Item to Invoice</h2>
+                </div>
+                <form id="add-charge-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="chg-invoice">Invoice</label>
+                            <select id="chg-invoice" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="chg-category">Charge Category</label>
+                            <select id="chg-category" required>
+                                <option value="TEST">Medical Test</option>
+                                <option value="ROOM">Room Charge</option>
+                                <option value="MEDICINE">Medicine</option>
+                                <option value="CONSULTATION">Consultation</option>
+                                <option value="OTHER">Other Authorized Charge</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="chg-desc">Description</label>
+                            <input id="chg-desc" type="text" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="chg-qty">Qty</label>
+                            <input id="chg-qty" type="number" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="chg-amt">Unit Amount (INR)</label>
+                            <input id="chg-amt" type="number" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:right;">
+                        <button type="submit" class="btn btn-teal" data-i18n="btn.save">Add Charge</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Hospital Invoices</h2>
+                </div>
+                <div id="hospital-invoices-table" class="table-wrap"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Security & Billing Audit Logs</h2>
+                </div>
+                <div id="audit-logs-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- INTEGRATIONS -->
+        <section id="sec-integrations" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.integrations">External Plugins & Engine Connection Monitor</h2>
+                </div>
+                <div id="integrations-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section id="sec-notifications" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.notifications">Notifications & Emergency Alerts</h2>
+                </div>
+                <div id="doc-notifications-list"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/doctor-dashboard.js"></script>
+</body>
+</html>

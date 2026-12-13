@@ -1,0 +1,28 @@
+# Build artifacts & compiled binaries
+backend/target/
+*.class
+*.jar
+*.war
+*.exe
+*.out
+cpp-engine/triage_engine
+cpp-engine/triage_engine_test
+
+# Environment & secrets
+.env
+*.p12
+*.jks
+*.pem
+
+# Runtime uploads, backups & logs
+uploads/
+database/backups/
+*.log
+
+# IDE & OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.vercel/

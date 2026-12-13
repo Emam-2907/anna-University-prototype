@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Administration & Analytics – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body class="doctor-theme">
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="brand.name">MedCore Digital Hospital</h1>
+            <p class="brand-subtitle" id="admin-topbar-sub">Hospital Operations & Analytics</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <a href="/emergency.html" class="btn btn-danger btn-sm" data-i18n="btn.emergency.console">Emergency Console</a>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="refresh-btn" class="btn btn-outline btn-sm" data-i18n="btn.refresh">Refresh</button>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<div class="app-layout">
+    <aside class="sidebar">
+        <button type="button" class="nav-item active" data-section="analytics" data-i18n="nav.analytics">Hospital Analytics</button>
+        <button type="button" class="nav-item" data-section="beds" data-i18n="nav.beds">Bed Management</button>
+        <button type="button" class="nav-item" data-section="lab" data-i18n="nav.lab">Laboratory</button>
+        <button type="button" class="nav-item" data-section="pharmacy" data-i18n="nav.pharmacy">Pharmacy</button>
+        <button type="button" class="nav-item" data-section="nurses" data-i18n="nav.nurses">Nurse Assignments</button>
+        <button type="button" class="nav-item" data-section="security" data-i18n="nav.security">Security & Plugins</button>
+    </aside>
+
+    <main class="main-content">
+        <!-- ANALYTICS -->
+        <section id="sec-analytics" class="dash-section">
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Admissions / Discharges</div><p class="kpi-value" id="adm-kpi-admdis">0 / 0</p></div>
+                <div class="kpi-card"><div class="kpi-label">Bed Occupancy</div><p class="kpi-value" id="adm-kpi-beds">0%</p></div>
+                <div class="kpi-card"><div class="kpi-label">Doctors Available</div><p class="kpi-value" id="adm-kpi-docs">0 / 0</p></div>
+                <div class="kpi-card"><div class="kpi-label">Active Emergencies</div><p class="kpi-value" id="adm-kpi-emg" style="color:#dc2626;">0</p></div>
+                <div class="kpi-card"><div class="kpi-label">Revenue Collected</div><p class="kpi-value" id="adm-kpi-rev">INR 0.00</p></div>
+                <div class="kpi-card"><div class="kpi-label">Outstanding Payments</div><p class="kpi-value" id="adm-kpi-out" style="color:#d97706;">INR 0.00</p></div>
+            </div>
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Hospital Operations Summary</h2></div>
+                    <div id="adm-ops-chart" class="chart-box"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Financial Transparency Overview</h2></div>
+                    <div id="adm-fin-chart" class="chart-box"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BED MANAGEMENT -->
+        <section id="sec-beds" class="dash-section hidden">
+            <div class="kpi-grid" id="adm-bed-kpis"></div>
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Admit Patient to Hospital Bed</h2></div>
+                <form id="adm-admit-form">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="ab-pat">Patient</label><select id="ab-pat" required></select></div>
+                        <div class="form-group"><label for="ab-bed">Available Bed</label><select id="ab-bed" required></select></div>
+                        <div class="form-group"><label for="ab-type">Admission Type</label>
+                            <select id="ab-type"><option value="PLANNED">Planned</option><option value="EMERGENCY">Emergency</option><option value="ICU_TRANSFER">ICU Transfer</option></select>
+                        </div>
+                        <div class="form-group"><label for="ab-reason">Clinical Reason</label><input id="ab-reason" type="text" required minlength="3"></div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-teal btn-sm">Admit Patient</button></div>
+                </form>
+            </div>
+            <div class="split-grid">
+                <div class="card"><div class="card-header"><h2 class="card-title">Hospital Beds</h2></div><div id="adm-beds-grid" class="table-wrap"></div></div>
+                <div class="card"><div class="card-header"><h2 class="card-title">Active Admissions & Discharges</h2></div><div id="adm-admissions-table" class="table-wrap"></div></div>
+            </div>
+        </section>
+
+        <!-- LABORATORY -->
+        <section id="sec-lab" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Upload Laboratory Result & Digital Report File</h2></div>
+                <form id="adm-lab-upload-form">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="lu-report">Lab Request</label><select id="lu-report" required></select></div>
+                        <div class="form-group"><label for="lu-flag">Abnormality Flag</label>
+                            <select id="lu-flag"><option value="NORMAL">Normal</option><option value="ABNORMAL">Abnormal</option><option value="CRITICAL">Critical</option></select>
+                        </div>
+                        <div class="form-group"><label for="lu-file">Report Attachment (PDF/PNG/JPG/TXT)</label><input id="lu-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt"></div>
+                        <div class="form-group full"><label for="lu-summary">Result Summary</label><textarea id="lu-summary" rows="2" required></textarea></div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-primary btn-sm">Upload Report</button></div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Laboratory Requests & Status Tracking</h2></div>
+                <div id="adm-lab-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- PHARMACY -->
+        <section id="sec-pharmacy" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Restock Pharmacy Inventory Batch</h2></div>
+                <form id="adm-restock-form">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="pr-med">Medicine</label><select id="pr-med" required></select></div>
+                        <div class="form-group"><label for="pr-cat">Category</label><input id="pr-cat" type="text" required value="GENERAL_THERAPEUTIC"></div>
+                        <div class="form-group"><label for="pr-batch">Batch No.</label><input id="pr-batch" type="text" required placeholder="BTH-2026-099"></div>
+                        <div class="form-group"><label for="pr-qty">Quantity</label><input id="pr-qty" type="number" min="1" value="100" required></div>
+                        <div class="form-group"><label for="pr-reorder">Reorder Level</label><input id="pr-reorder" type="number" min="1" value="25" required></div>
+                        <div class="form-group"><label for="pr-exp">Expiry Date</label><input id="pr-exp" type="date" required></div>
+                        <div class="form-group full"><label for="pr-sup">Supplier</label><input id="pr-sup" type="text" required value="MedCore Central Pharma Supply"></div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-teal btn-sm">Restock Batch</button></div>
+                </form>
+            </div>
+            <div class="split-grid">
+                <div class="card"><div class="card-header"><h2 class="card-title">Pharmacy Inventory & Expiry Alerts</h2></div><div id="adm-inv-table" class="table-wrap"></div></div>
+                <div class="card"><div class="card-header"><h2 class="card-title">Pending Prescriptions & Transactions</h2></div><div id="adm-rx-table" class="table-wrap"></div></div>
+            </div>
+        </section>
+
+        <!-- NURSE ASSIGNMENTS -->
+        <section id="sec-nurses" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Assign Nurse to Patient Care</h2></div>
+                <form id="adm-nurse-assign-form">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="na-nurse">Registered Nurse</label><select id="na-nurse" required></select></div>
+                        <div class="form-group"><label for="na-pat">Patient</label><select id="na-pat" required></select></div>
+                        <div class="form-group"><label for="na-sched">Care Schedule</label><input id="na-sched" type="text" required placeholder="Vitals q4h & Morning MAR"></div>
+                        <div class="form-group"><label for="na-inst">Doctor Instructions</label><input id="na-inst" type="text"></div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-primary btn-sm">Assign Nurse</button></div>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2 class="card-title">Registered Nursing Roster</h2></div>
+                <div id="adm-nurses-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- SECURITY & INTEGRATIONS -->
+        <section id="sec-security" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Plugin & Engine Connection Monitor</h2></div>
+                <div id="adm-integrations-table" class="table-wrap"></div>
+            </div>
+            <div class="split-grid">
+                <div class="card"><div class="card-header"><h2 class="card-title">Suspicious Login & Security Events</h2></div><div id="adm-security-events" class="table-wrap"></div></div>
+                <div class="card"><div class="card-header"><h2 class="card-title">Recent Audit Logs</h2></div><div id="adm-audit-logs" class="table-wrap"></div></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/admin-dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Portal – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body>
+<header class="topbar no-print">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="brand.name">MedCore Digital Hospital</h1>
+            <p class="brand-subtitle" id="patient-topbar-sub">Patient Portal</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <a href="/telemedicine.html" class="btn btn-teal btn-sm" data-i18n="nav.telemedicine">Telemedicine</a>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="refresh-btn" class="btn btn-outline btn-sm" data-i18n="btn.refresh">Refresh</button>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<div class="app-layout">
+    <aside class="sidebar no-print">
+        <button type="button" class="nav-item active" data-section="overview" data-i18n="nav.overview">Overview</button>
+        <button type="button" class="nav-item" data-section="profile" data-i18n="nav.profile">My Profile</button>
+        <button type="button" class="nav-item" data-section="appointments" data-i18n="nav.appointments">Appointments</button>
+        <button type="button" class="nav-item" data-section="monitoring" data-i18n="nav.monitoring">Health Monitoring</button>
+        <button type="button" class="nav-item" data-section="history" data-i18n="nav.history">Medical History</button>
+        <button type="button" class="nav-item" data-section="prescriptions" data-i18n="nav.prescriptions">Prescriptions</button>
+        <button type="button" class="nav-item" data-section="reports" data-i18n="nav.reports">Medical Reports</button>
+        <button type="button" class="nav-item" data-section="billing" data-i18n="nav.billing">Billing & Invoices</button>
+        <button type="button" class="nav-item" data-section="consents" data-i18n="nav.consents">Privacy & Consents</button>
+        <button type="button" class="nav-item" data-section="notifications" data-i18n="nav.notifications">Notifications</button>
+    </aside>
+
+    <main class="main-content">
+        <!-- OVERVIEW -->
+        <section id="sec-overview" class="dash-section">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.patient.id">Patient ID</div>
+                    <p class="kpi-value" id="kpi-patient-uid">-</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.blood.group">Blood Group</div>
+                    <p class="kpi-value" id="kpi-blood-group">-</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.care.status">Care Status</div>
+                    <p class="kpi-value" id="kpi-care-status">-</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.paid.bill">Paid Amount</div>
+                    <p class="kpi-value" id="kpi-paid-amt">INR 0.00</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.pending.bill">Pending Balance</div>
+                    <p class="kpi-value" id="kpi-pending-amt">INR 0.00</p>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label" data-i18n="kpi.unread.alerts">Unread Alerts</div>
+                    <p class="kpi-value" id="kpi-unread-notifs">0</p>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title" data-i18n="med.assigned.doctor">Assigned Doctor</h2>
+                    </div>
+                    <div id="overview-assigned-doctor"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title" data-i18n="nav.billing">Billing Breakdown</h2>
+                    </div>
+                    <div id="billing-chart" class="chart-box"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.appointments">Upcoming & Recent Appointments</h2>
+                </div>
+                <div id="overview-appointments-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="sec-profile" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.profile">My Profile</h2>
+                </div>
+                <div id="profile-meta" class="profile-meta-grid"></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Update Contact & Safety Baseline</h2>
+                </div>
+                <form id="patient-profile-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pf-ec-name" data-i18n="field.ec.name">Emergency Contact Name</label>
+                            <input id="pf-ec-name" type="text" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pf-ec-phone" data-i18n="field.ec.phone">Emergency Contact Phone</label>
+                            <input id="pf-ec-phone" type="tel" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pf-allergies" data-i18n="field.allergies">Known Allergies</label>
+                            <input id="pf-allergies" type="text">
+                        </div>
+                        <div class="form-group">
+                            <label for="pf-chronic" data-i18n="field.chronic">Chronic Conditions</label>
+                            <input id="pf-chronic" type="text">
+                        </div>
+                        <div class="form-group full">
+                            <label for="pf-address" data-i18n="field.address">Residential Address</label>
+                            <textarea id="pf-address" rows="2" required></textarea>
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:right;">
+                        <button type="submit" class="btn btn-primary" data-i18n="btn.save">Save</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- APPOINTMENTS -->
+        <section id="sec-appointments" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="btn.book">Book Appointment</h2>
+                </div>
+                <form id="book-appointment-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="appt-doctor" data-i18n="med.assigned.doctor">Doctor</label>
+                            <select id="appt-doctor" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="appt-datetime">Date & Time</label>
+                            <input id="appt-datetime" type="datetime-local" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="appt-priority">Priority</label>
+                            <select id="appt-priority">
+                                <option value="NORMAL">Normal</option>
+                                <option value="FOLLOW_UP">Follow-up</option>
+                                <option value="URGENT">Urgent</option>
+                            </select>
+                        </div>
+                        <div class="form-group full">
+                            <label for="appt-reason">Reason for Visit</label>
+                            <input id="appt-reason" type="text" required minlength="3" maxlength="500">
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:right;">
+                        <button type="submit" class="btn btn-primary" data-i18n="btn.book">Book Appointment</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.appointments">Appointments</h2>
+                </div>
+                <div id="appointments-list" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- HEALTH MONITORING -->
+        <section id="sec-monitoring" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.monitoring">Vital Signs & Health Trends</h2>
+                </div>
+                <div id="patient-vitals-chart" class="chart-box"></div>
+            </div>
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Monitoring Readings History</h2></div>
+                    <div id="patient-readings-table" class="table-wrap"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Threshold Alerts</h2></div>
+                    <div id="patient-monitoring-alerts"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MEDICAL HISTORY -->
+        <section id="sec-history" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.history">Medical History & Consultations</h2>
+                </div>
+                <div id="medical-history-list"></div>
+            </div>
+        </section>
+
+        <!-- PRESCRIPTIONS -->
+        <section id="sec-prescriptions" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.prescriptions">Prescriptions & Medicine Information</h2>
+                </div>
+                <div id="prescriptions-list"></div>
+            </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="sec-reports" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Book Laboratory Test</h2>
+                </div>
+                <form id="patient-book-lab-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pat-lab-test">Laboratory Test</label>
+                            <select id="pat-lab-test" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pat-lab-doc">Requesting Doctor</label>
+                            <select id="pat-lab-doc"></select>
+                        </div>
+                    </div>
+                    <div style="margin-top:0.85rem;text-align:right;">
+                        <button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.submit">Book Lab Test</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Laboratory Test History & Digital Uploads</h2>
+                </div>
+                <div id="patient-lab-reports-list" class="table-wrap"></div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.reports">Medical Reports</h2>
+                </div>
+                <div id="reports-list" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- BILLING -->
+        <section id="sec-billing" class="dash-section hidden">
+            <div class="card no-print" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="btn.pay">Make a Payment</h2>
+                </div>
+                <form id="patient-pay-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="pay-invoice-select">Invoice</label>
+                            <select id="pay-invoice-select" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pay-amount">Amount (INR)</label>
+                            <input id="pay-amount" type="number" step="0.01" min="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pay-method" data-i18n="bill.method">Payment Method</label>
+                            <select id="pay-method" required>
+                                <option value="UPI">UPI</option>
+                                <option value="CARD">Card</option>
+                                <option value="NET_BANKING">Net Banking</option>
+                                <option value="INSURANCE">Insurance</option>
+                                <option value="CASH">Cash Counter</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pay-ref">Transaction Reference (optional)</label>
+                            <input id="pay-ref" type="text">
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:right;">
+                        <button type="submit" class="btn btn-teal" data-i18n="btn.pay">Pay Now</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.billing">Digital Invoices & Charge Breakdown</h2>
+                    <button type="button" id="print-invoice-btn" class="btn btn-outline btn-sm no-print" data-i18n="btn.print">Print Invoice</button>
+                </div>
+                <div id="invoices-container"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="bill.receipt">Payment History & Receipts</h2>
+                </div>
+                <div id="payments-history-table" class="table-wrap"></div>
+            </div>
+        </section>
+
+        <!-- CONSENTS -->
+        <section id="sec-consents" class="dash-section hidden">
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.consents">Doctor Record Access Consent</h2>
+                </div>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
+                    Grant or revoke clinical history access per doctor in compliance with Indian healthcare privacy principles.
+                </p>
+                <form id="consent-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="consent-doctor">Doctor</label>
+                            <select id="consent-doctor" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="consent-action">Access Decision</label>
+                            <select id="consent-action" required>
+                                <option value="true">Grant Access</option>
+                                <option value="false">Revoke Access</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="consent-notes">Notes</label>
+                            <input id="consent-notes" type="text" maxlength="255">
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;text-align:right;">
+                        <button type="submit" class="btn btn-primary" data-i18n="btn.save">Save</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card" style="margin-bottom:1.25rem;">
+                <div class="card-header"><h2 class="card-title">Doctor Consent Matrix</h2></div>
+                <div id="consents-table" class="table-wrap"></div>
+            </div>
+            <div class="split-grid">
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Multi-Factor Authentication (TOTP)</h2></div>
+                    <div id="pat-mfa-box"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2 class="card-title">Medical Record Access History</h2></div>
+                    <div id="pat-access-history" class="table-wrap"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section id="sec-notifications" class="dash-section hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" data-i18n="nav.notifications">Notifications</h2>
+                </div>
+                <div id="notifications-list"></div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/patient-dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+server:
+  port: ${SERVER_PORT:8080}
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    key-store: ${SSL_KEYSTORE_PATH:}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD:}
+
+spring:
+  application:
+    name: dhms-phase1
+  datasource:
+    url: jdbc:mysql://${DHMS_DB_HOST:127.0.0.1}:${DHMS_DB_PORT:3306}/${DHMS_DB_NAME:dhms_phase1}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+    username: ${DHMS_DB_USER:root}
+    password: ${DHMS_DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Kolkata
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
+dhms:
+  security:
+    jwt-secret: ${DHMS_JWT_SECRET:MedCoreDHMSPhase1DevelopmentJwtSecretKeyChangeInProduction2026!}
+    jwt-expiration-ms: ${DHMS_JWT_EXPIRATION_MS:3600000}
+    max-failed-attempts: 5
+    lockout-minutes: 15
+  storage:
+    upload-dir: ${DHMS_UPLOAD_DIR:./uploads/lab-reports}
+  cpp:
+    triage-binary: ${DHMS_CPP_TRIAGE_BIN:../cpp-engine/triage_engine.exe}
+  webrtc:
+    stun-url: ${DHMS_WEBRTC_STUN_URL:stun:stun.l.google.com:19302}
+    turn-url: ${DHMS_TURN_URL:}
+    turn-username: ${DHMS_TURN_USERNAME:}
+    turn-credential: ${DHMS_TURN_CREDENTIAL:}
+  integrations:
+    smtp:
+      host: ${DHMS_SMTP_HOST:}
+      port: ${DHMS_SMTP_PORT:587}
+      username: ${DHMS_SMTP_USERNAME:}
+      password: ${DHMS_SMTP_PASSWORD:}
+    sms:
+      webhook-url: ${DHMS_SMS_WEBHOOK_URL:}
+      api-key: ${DHMS_SMS_API_KEY:}
+    fhir:
+      base-url: ${DHMS_FHIR_BASE_URL:}
+      bearer-token: ${DHMS_FHIR_BEARER_TOKEN:}
+    payment:
+      gateway-url: ${DHMS_PAYMENT_GATEWAY_URL:}
+      api-key: ${DHMS_PAYMENT_GATEWAY_KEY:}
+    gemini:
+      api-key: ${DHMS_GEMINI_API_KEY:}
+      model: ${DHMS_GEMINI_MODEL:gemini-2.5-flash}
+    device:
+      api-key: ${DHMS_DEVICE_API_KEY:}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telemedicine WebRTC Room – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="nav.telemedicine">Telemedicine Video Consultation</h1>
+            <p class="brand-subtitle" id="tm-topbar-sub">WebRTC Peer-to-Peer Encrypted Room</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <button type="button" id="tm-back-btn" class="btn btn-outline btn-sm">Back to Dashboard</button>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<main class="main-content">
+    <div id="tm-rtc-banner" class="alert alert-info">Loading WebRTC configuration...</div>
+
+    <div class="split-grid">
+        <section class="card">
+            <div class="card-header"><h2 class="card-title">Schedule Online Consultation</h2></div>
+            <form id="tm-schedule-form">
+                <div class="form-grid">
+                    <div class="form-group"><label for="tm-doctor">Doctor</label><select id="tm-doctor" required></select></div>
+                    <div class="form-group" id="tm-patient-wrap"><label for="tm-patient">Patient (Doctor scheduling)</label><select id="tm-patient"></select></div>
+                    <div class="form-group full"><label for="tm-datetime">Date & Time</label><input id="tm-datetime" type="datetime-local" required></div>
+                </div>
+                <div style="margin-top:0.85rem;text-align:right;">
+                    <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn.submit">Schedule Video Session</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h2 class="card-title">Active & Past Telemedicine Sessions</h2></div>
+            <div id="tm-sessions-table" class="table-wrap"></div>
+        </section>
+    </div>
+
+    <section id="tm-call-room" class="card hidden">
+        <div class="card-header">
+            <h2 class="card-title" id="tm-room-title">WebRTC Consultation Room</h2>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                <button type="button" id="tm-start-media-btn" class="btn btn-teal btn-sm">Enable Camera & Mic</button>
+                <button type="button" id="tm-connect-btn" class="btn btn-primary btn-sm">Connect Peer (WebRTC)</button>
+                <button type="button" id="tm-hangup-btn" class="btn btn-danger btn-sm">End Call</button>
+            </div>
+        </div>
+        <div class="split-grid">
+            <div>
+                <small style="font-weight:600;color:var(--text-secondary);">Local Camera</small>
+                <video id="tm-local-video" autoplay muted playsinline style="width:100%;border-radius:10px;background:#0f172a;min-height:200px;"></video>
+            </div>
+            <div>
+                <small style="font-weight:600;color:var(--text-secondary);">Remote Participant</small>
+                <video id="tm-remote-video" autoplay playsinline style="width:100%;border-radius:10px;background:#0f172a;min-height:200px;"></video>
+            </div>
+        </div>
+        <div id="tm-doctor-complete-wrap" class="hidden" style="margin-top:1rem;">
+            <form id="tm-complete-form" class="form-grid">
+                <div class="form-group full"><label for="tm-notes">Consultation Summary Notes</label><textarea id="tm-notes" rows="2" required minlength="3"></textarea></div>
+                <div class="form-group"><label for="tm-followup">Optional Follow-up Date/Time</label><input id="tm-followup" type="datetime-local"></div>
+                <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-teal btn-sm">Complete Consultation</button></div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/telemedicine.js"></script>
+</body>
+</html>

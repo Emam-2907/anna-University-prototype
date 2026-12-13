@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Management Console – MedCore Digital Hospital</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/dashboards.css">
+</head>
+<body class="doctor-theme">
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">+</div>
+        <div>
+            <h1 class="brand-title" data-i18n="em.title">Emergency Management Console</h1>
+            <p class="brand-subtitle" data-i18n="brand.name">MedCore Digital Hospital</p>
+        </div>
+    </div>
+    <div class="topbar-controls">
+        <a href="/doctor-dashboard.html" class="btn btn-outline btn-sm" data-i18n="btn.back.doctor">Doctor Dashboard</a>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+        <button type="button" id="refresh-btn" class="btn btn-outline btn-sm" data-i18n="btn.refresh">Refresh</button>
+        <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
+    </div>
+</header>
+
+<main class="main-content">
+    <div class="emergency-banner" data-i18n="em.disclaimer">
+        Clinical Safety Notice: Automated priority scores are advisory only and never replace qualified medical professionals.
+    </div>
+
+    <div class="split-grid">
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title" data-i18n="em.register">Register Emergency Case</h2>
+            </div>
+            <form id="emergency-register-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="em-name" data-i18n="field.fullname">Patient Name</label>
+                        <input id="em-name" type="text" required minlength="2">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-phone" data-i18n="field.phone">Contact Phone</label>
+                        <input id="em-phone" type="tel" required pattern="[0-9+\(\) \-]{8,20}">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-age">Age</label>
+                        <input id="em-age" type="number" min="0" max="130" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="em-blood" data-i18n="field.blood">Blood Group</label>
+                        <select id="em-blood">
+                            <option value="UNKNOWN">Unknown</option>
+                            <option value="O+">O+</option><option value="O-">O-</option>
+                            <option value="A+">A+</option><option value="A-">A-</option>
+                            <option value="B+">B+</option><option value="B-">B-</option>
+                            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="em-hr">Heart Rate (bpm)</label>
+                        <input id="em-hr" type="number" min="20" max="260" value="96">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-sbp">Systolic BP (mmHg)</label>
+                        <input id="em-sbp" type="number" min="40" max="280" value="110">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-spo2">SpO2 (%)</label>
+                        <input id="em-spo2" type="number" min="40" max="100" value="96">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-temp">Temperature (°C)</label>
+                        <input id="em-temp" type="number" step="0.1" min="30" max="45" value="37.2">
+                    </div>
+                    <div class="form-group">
+                        <label for="em-avpu">Consciousness (AVPU)</label>
+                        <select id="em-avpu">
+                            <option value="ALERT">Alert</option>
+                            <option value="VERBAL">Verbal</option>
+                            <option value="PAIN">Pain</option>
+                            <option value="UNRESPONSIVE">Unresponsive</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="em-pref-doc">Assign Doctor (optional)</label>
+                        <select id="em-pref-doc"></select>
+                    </div>
+                    <div class="form-group full">
+                        <label for="em-symptoms" data-i18n="em.symptoms">Presenting Symptoms</label>
+                        <textarea id="em-symptoms" rows="2" required minlength="3"></textarea>
+                    </div>
+                    <div class="form-group full" style="flex-direction:row;gap:1.25rem;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:0.4rem;"><input id="em-chest" type="checkbox" style="width:auto;"> Chest Pain</label>
+                        <label style="display:flex;align-items:center;gap:0.4rem;"><input id="em-bleed" type="checkbox" style="width:auto;"> Severe Bleeding</label>
+                        <label style="display:flex;align-items:center;gap:0.4rem;"><input id="em-resp" type="checkbox" style="width:auto;"> Respiratory Distress</label>
+                    </div>
+                </div>
+                <div style="margin-top:1rem;text-align:right;">
+                    <button type="submit" class="btn btn-danger" data-i18n="em.register">Register Emergency Case</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title" data-i18n="em.doctors">Emergency Doctor Availability</h2>
+            </div>
+            <div id="em-doctors-table" class="table-wrap"></div>
+        </section>
+    </div>
+
+    <section class="card" style="margin-bottom:1.25rem;">
+        <div class="card-header">
+            <h2 class="card-title" data-i18n="em.queue">Prioritized Emergency Queue</h2>
+        </div>
+        <div id="em-cases-table" class="table-wrap"></div>
+    </section>
+
+    <div class="split-grid">
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title" data-i18n="em.dispatch.title">Ambulance, Bed & Escalation Dispatch</h2>
+            </div>
+            <form id="emergency-dispatch-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="dsp-case">Emergency Case</label>
+                        <select id="dsp-case" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dsp-bed">Emergency Bed</label>
+                        <select id="dsp-bed"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dsp-amb">Ambulance Unit</label>
+                        <input id="dsp-amb" type="text" placeholder="AMB-CHN-04">
+                    </div>
+                    <div class="form-group">
+                        <label for="dsp-eta">Ambulance ETA (min)</label>
+                        <input id="dsp-eta" type="number" min="0" max="240" value="8">
+                    </div>
+                    <div class="form-group">
+                        <label for="dsp-status">Dispatch Status</label>
+                        <select id="dsp-status" required>
+                            <option value="DISPATCHED">Dispatched</option>
+                            <option value="EN_ROUTE">En Route</option>
+                            <option value="ON_SCENE">On Scene</option>
+                            <option value="ARRIVED_ER">Arrived ER</option>
+                            <option value="HANDOFF_COMPLETE">Handoff Complete</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="dsp-esc">Escalation Level</label>
+                        <select id="dsp-esc" required>
+                            <option value="L1_STANDARD">L1 Standard</option>
+                            <option value="L2_URGENT">L2 Urgent Escalation</option>
+                            <option value="L3_CRITICAL_ESCALATION">L3 Critical Team Escalation</option>
+                        </select>
+                    </div>
+                    <div class="form-group full">
+                        <label for="dsp-notes">Response Notes</label>
+                        <input id="dsp-notes" type="text">
+                    </div>
+                </div>
+                <div style="margin-top:1rem;text-align:right;">
+                    <button type="submit" class="btn btn-teal" data-i18n="btn.save">Update Dispatch</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Active Emergency Dispatches & Bed Allocations</h2>
+            </div>
+            <div id="em-dispatch-table" class="table-wrap"></div>
+        </section>
+    </div>
+</main>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/emergency-page.js"></script>
+</body>
+</html>

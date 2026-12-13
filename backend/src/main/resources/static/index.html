@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedCore Digital Hospital – Smart Healthcare Platform</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6.5 5.5 5.5 0 0 1 21.5 12C19 16.5 12 21 12 21z"/>
+                <polyline points="6 12 9 12 10.5 9 13 15 14.5 12 18 12"/>
+            </svg>
+        </div>
+        <div>
+            <h1 class="brand-title" data-i18n="brand.name">MedCore Digital Hospital</h1>
+            <p class="brand-subtitle" data-i18n="brand.tagline">Care Today... Healthier Tomorrow...</p>
+        </div>
+    </div>
+
+    <div class="topbar-controls">
+        <div class="mode-switcher" role="tablist" aria-label="Experience Mode">
+            <button type="button" class="mode-btn active" data-mode="original" data-i18n="mode.original">Original Portal</button>
+            <button type="button" class="mode-btn" data-mode="judge" data-i18n="mode.judge">Hackathon Judge Demo</button>
+        </div>
+        <label for="lang-switcher" class="sr-only">Language</label>
+        <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
+    </div>
+</header>
+
+<div class="landing-bg">
+    <!-- =================================================================== -->
+    <!-- SECTION 1: ORIGINAL LIVE HOSPITAL SYSTEM                            -->
+    <!-- =================================================================== -->
+    <main id="section-original" class="auth-shell">
+        <div class="hero-stage">
+            <section class="hero-left">
+                <h2 class="hero-headline">
+                    <span data-i18n="hero.title.part1">Digital Healthcare</span><br>
+                    <span data-i18n="hero.title.part2">Management</span> <span class="accent-teal" data-i18n="hero.title.part3">System</span>
+                </h2>
+                <p class="hero-tagline" data-i18n="hero.tagline">Smart. Secure. Transparent.</p>
+
+                <div class="hero-visual-row">
+                    <div class="feature-pill-stack">
+                        <div class="feature-pill">
+                            <span class="feature-pill-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    <polyline points="9 12 11 14 15 10"/>
+                                </svg>
+                            </span>
+                            <span data-i18n="pill.secure">Secure Access</span>
+                        </div>
+                        <div class="feature-pill">
+                            <span class="feature-pill-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                            </span>
+                            <span data-i18n="pill.records">Complete Medical Records</span>
+                        </div>
+                        <div class="feature-pill">
+                            <span class="feature-pill-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                                </svg>
+                            </span>
+                            <span data-i18n="pill.emergency">Emergency Care</span>
+                        </div>
+                        <div class="feature-pill">
+                            <span class="feature-pill-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="2" y1="12" x2="22" y2="12"/>
+                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                </svg>
+                            </span>
+                            <span data-i18n="pill.multilingual">Multilingual Support</span>
+                        </div>
+                    </div>
+
+                    <!-- Clean Vector Hospital & Ambulance Architectural Illustration -->
+                    <div class="hospital-art-wrap" aria-hidden="true">
+                        <svg viewBox="0 0 420 250" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#bae6fd"/>
+                                    <stop offset="100%" stop-color="#f0f9ff"/>
+                                </linearGradient>
+                                <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#38bdf8"/>
+                                    <stop offset="100%" stop-color="#0284c7"/>
+                                </linearGradient>
+                            </defs>
+                            <rect width="420" height="250" rx="14" fill="url(#skyGrad)"/>
+                            <circle cx="60" cy="48" r="24" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="88" cy="52" r="18" fill="#ffffff" opacity="0.75"/>
+                            <circle cx="350" cy="45" r="20" fill="#ffffff" opacity="0.7"/>
+                            <!-- Ground -->
+                            <rect x="0" y="206" width="420" height="44" fill="#e2e8f0"/>
+                            <rect x="0" y="202" width="420" height="6" fill="#cbd5e1"/>
+                            <!-- Left Wing -->
+                            <rect x="34" y="102" width="96" height="100" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                            <rect x="46" y="116" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="72" y="116" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="98" y="116" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="46" y="144" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="72" y="144" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="98" y="144" width="20" height="18" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <!-- Main Hospital Tower -->
+                            <rect x="130" y="48" width="166" height="154" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                            <rect x="142" y="58" width="142" height="26" rx="5" fill="#e0f2fe"/>
+                            <circle cx="162" cy="71" r="8" fill="#0d9488"/>
+                            <path d="M158 71h8M162 67v8" stroke="#ffffff" stroke-width="2"/>
+                            <text x="176" y="75" font-family="sans-serif" font-size="11" font-weight="700" fill="#0f2942">MEDCORE HOSPITAL</text>
+                            <rect x="146" y="94" width="134" height="58" rx="5" fill="url(#glassGrad)" opacity="0.88"/>
+                            <line x1="190" y1="94" x2="190" y2="152" stroke="#e0f2fe" stroke-width="2"/>
+                            <line x1="235" y1="94" x2="235" y2="152" stroke="#e0f2fe" stroke-width="2"/>
+                            <line x1="146" y1="123" x2="280" y2="123" stroke="#e0f2fe" stroke-width="2"/>
+                            <!-- Entrance Canopy -->
+                            <rect x="150" y="158" width="126" height="10" rx="3" fill="#0284c7"/>
+                            <rect x="174" y="168" width="78" height="34" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"/>
+                            <!-- Right Wing -->
+                            <rect x="296" y="114" width="90" height="88" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                            <rect x="308" y="128" width="28" height="20" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="344" y="128" width="28" height="20" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="308" y="156" width="28" height="20" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <rect x="344" y="156" width="28" height="20" rx="3" fill="url(#glassGrad)" opacity="0.85"/>
+                            <!-- Ambulance -->
+                            <g transform="translate(232, 174)">
+                                <rect x="0" y="6" width="84" height="32" rx="6" fill="#ffffff" stroke="#0f2942" stroke-width="1.5"/>
+                                <path d="M58 6h16l12 14v18H58V6z" fill="#e0f2fe" stroke="#0f2942" stroke-width="1.5"/>
+                                <rect x="30" y="2" width="12" height="5" rx="2" fill="#dc2626"/>
+                                <rect x="18" y="14" width="16" height="5" rx="1" fill="#dc2626"/>
+                                <rect x="23.5" y="8.5" width="5" height="16" rx="1" fill="#dc2626"/>
+                                <circle cx="18" cy="39" r="7" fill="#0f2942"/>
+                                <circle cx="18" cy="39" r="3" fill="#cbd5e1"/>
+                                <circle cx="68" cy="39" r="7" fill="#0f2942"/>
+                                <circle cx="68" cy="39" r="3" fill="#cbd5e1"/>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="quote-wave">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                    <p data-i18n="hero.quote">Every Patient Matters. Every Second Counts. Every Life Deserves Care.</p>
+                </div>
+            </section>
+
+            <!-- Right Single Unified Card -->
+            <section id="unified-portal-card" class="portal-card role-patient">
+                <h3 id="portal-heading" class="welcome-title" data-i18n="welcome.title">Welcome Back!</h3>
+                <p id="portal-subheading" class="welcome-sub" data-i18n="welcome.sub">Login to access your personalized dashboard</p>
+
+                <!-- Role Selector Pills -->
+                <div class="role-switcher" role="tablist" aria-label="Select Role">
+                    <button type="button" class="role-pill active" data-role="PATIENT" data-i18n="role.patient">Patient</button>
+                    <button type="button" class="role-pill" data-role="DOCTOR" data-i18n="role.doctor">Doctor</button>
+                    <button type="button" class="role-pill" data-role="NURSE" data-i18n="role.nurse">Nurse</button>
+                    <button type="button" class="role-pill" data-role="ADMIN" data-i18n="role.admin">Admin</button>
+                </div>
+
+                <div id="unified-auth-alert" class="alert hidden" role="alert"></div>
+
+                <!-- Unified Login View -->
+                <form id="unified-login-form">
+                    <div class="form-group" style="margin-bottom:0.85rem;">
+                        <label for="login-email" class="sr-only" data-i18n="field.email">Email Address</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-ico" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                                </svg>
+                            </span>
+                            <input id="login-email" type="email" required autocomplete="email" data-i18n-placeholder="field.email" placeholder="Email Address">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0.85rem;">
+                        <label for="login-password" class="sr-only" data-i18n="field.password">Password</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-ico" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                                </svg>
+                            </span>
+                            <input id="login-password" type="password" required autocomplete="current-password" data-i18n-placeholder="field.password" placeholder="Password">
+                            <button type="button" id="toggle-pass-btn" class="toggle-pass-btn" aria-label="Show password">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="login-totp" class="sr-only" data-i18n="field.mfa.code">MFA Code</label>
+                        <div class="input-icon-wrap">
+                            <span class="input-ico" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                </svg>
+                            </span>
+                            <input id="login-totp" type="text" pattern="\d{6}" maxlength="6" data-i18n-placeholder="field.mfa.code" placeholder="MFA Code (6 digits, if enabled)">
+                        </div>
+                    </div>
+
+                    <div class="login-options-row">
+                        <label class="remember-label">
+                            <input id="remember-email-chk" type="checkbox">
+                            <span data-i18n="login.remember">Remember Me</span>
+                        </label>
+                        <button type="button" id="open-forgot-btn" class="link-btn" data-i18n="btn.forgot">Forgot Password?</button>
+                    </div>
+
+                    <button type="submit" id="login-submit-btn" class="btn btn-primary btn-full" data-i18n="btn.signin">Login →</button>
+
+                    <div class="or-divider"><span data-i18n="login.or">or</span></div>
+
+                    <button type="button" id="switch-to-register-btn" class="btn btn-outline btn-full" data-i18n="btn.new.register">
+                        New User? Register Here
+                    </button>
+                </form>
+
+                <!-- Unified Registration View -->
+                <form id="unified-register-form" class="hidden">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="reg-name" data-i18n="field.fullname">Full Name</label>
+                            <input id="reg-name" type="text" required minlength="2" maxlength="120">
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-email" data-i18n="field.email">Email Address</label>
+                            <input id="reg-email" type="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-phone" data-i18n="field.phone">Phone Number</label>
+                            <input id="reg-phone" type="tel" required pattern="[0-9+\(\) \-]{8,20}">
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-pass" data-i18n="field.password">Password (min 8 chars)</label>
+                            <input id="reg-pass" type="password" required minlength="8">
+                        </div>
+                    </div>
+
+                    <div id="reg-fields-PATIENT" class="form-grid" style="margin-top:0.75rem;">
+                        <div class="form-group"><label for="pat-dob" data-i18n="field.dob">Date of Birth</label><input id="pat-dob" type="date"></div>
+                        <div class="form-group"><label for="pat-gender" data-i18n="field.gender">Gender</label>
+                            <select id="pat-gender"><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select>
+                        </div>
+                        <div class="form-group"><label for="pat-blood" data-i18n="field.blood">Blood Group</label>
+                            <select id="pat-blood">
+                                <option value="O+">O+</option><option value="O-">O-</option><option value="A+">A+</option><option value="A-">A-</option>
+                                <option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label for="pat-ec-name" data-i18n="field.ec.name">Emergency Contact</label><input id="pat-ec-name" type="text"></div>
+                        <div class="form-group"><label for="pat-ec-phone" data-i18n="field.ec.phone">Emergency Phone</label><input id="pat-ec-phone" type="tel" pattern="[0-9+\(\) \-]{8,20}"></div>
+                        <div class="form-group"><label for="pat-allergies" data-i18n="field.allergies">Known Allergies</label><input id="pat-allergies" type="text"></div>
+                        <div class="form-group full"><label for="pat-chronic" data-i18n="field.chronic">Chronic Conditions</label><input id="pat-chronic" type="text"></div>
+                        <div class="form-group full"><label for="pat-address" data-i18n="field.address">Residential Address</label><input id="pat-address" type="text" minlength="5"></div>
+                        <div class="form-group full" style="flex-direction:row;align-items:center;gap:0.5rem;">
+                            <input id="pat-consent" type="checkbox" style="width:auto;">
+                            <label for="pat-consent" style="margin:0;" data-i18n="field.consent">I accept hospital privacy & clinical data consent policy</label>
+                        </div>
+                    </div>
+
+                    <div id="reg-fields-DOCTOR" class="form-grid hidden" style="margin-top:0.75rem;">
+                        <div class="form-group"><label for="doc-spec" data-i18n="field.specialization">Specialization</label><input id="doc-spec" type="text"></div>
+                        <div class="form-group"><label for="doc-dept" data-i18n="field.department">Department</label><input id="doc-dept" type="text"></div>
+                        <div class="form-group"><label for="doc-license" data-i18n="field.license">Medical License No.</label><input id="doc-license" type="text"></div>
+                        <div class="form-group"><label for="doc-qual" data-i18n="field.qualification">Qualification</label><input id="doc-qual" type="text"></div>
+                        <div class="form-group"><label for="doc-fee" data-i18n="field.fee">Consultation Fee (INR)</label><input id="doc-fee" type="number" min="0" step="0.01" value="500.00"></div>
+                        <div class="form-group" style="justify-content:center;flex-direction:row;align-items:center;gap:0.5rem;">
+                            <input id="doc-emergency" type="checkbox" style="width:auto;">
+                            <label for="doc-emergency" style="margin:0;" data-i18n="field.emergency.duty">Emergency Duty</label>
+                        </div>
+                    </div>
+
+                    <div id="reg-fields-NURSE" class="form-grid hidden" style="margin-top:0.75rem;">
+                        <div class="form-group"><label for="nrs-dept" data-i18n="field.department">Department</label><input id="nrs-dept" type="text"></div>
+                        <div class="form-group"><label for="nrs-ward" data-i18n="field.ward">Assigned Ward</label><input id="nrs-ward" type="text"></div>
+                        <div class="form-group full"><label for="nrs-license" data-i18n="field.license">Nursing License No.</label><input id="nrs-license" type="text"></div>
+                    </div>
+
+                    <div id="reg-fields-ADMIN" class="hidden"></div>
+
+                    <div style="margin-top:1rem;display:flex;gap:0.6rem;">
+                        <button type="button" id="switch-to-login-btn" class="btn btn-outline" style="flex:1;" data-i18n="btn.back.login">Back to Login</button>
+                        <button type="submit" id="register-submit-btn" class="btn btn-primary" style="flex:1.6;" data-i18n="btn.register.patient">Create Account</button>
+                    </div>
+                </form>
+
+                <div class="trust-footer">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span data-i18n="login.trust">Your Data is 100% Secure & Confidential</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 2: HACKATHON JUDGE DEMO & EXPLANATION                       -->
+    <!-- =================================================================== -->
+    <main id="section-judge-demo" class="auth-shell hidden">
+        <section class="judge-hero">
+            <div style="max-width:720px;">
+                <span class="badge badge-info" style="margin-bottom:0.5rem;" data-i18n="judge.badge">Anna University Hackathon • Live Judge Showcase</span>
+                <h2 style="margin:0 0 0.45rem;font-size:1.75rem;color:#0f2942;" data-i18n="judge.title">Interactive Judge Walkthrough & Architecture Demo</h2>
+                <p style="margin:0;color:var(--text-secondary);" data-i18n="judge.sub">
+                    Unlike static mockups, this demo initializes real BCrypt-authenticated users, relational records, vitals alerts, transparent billing invoices, and an active emergency dispatch in the Spring Boot + JPA database so judges can test every role live.
+                </p>
+            </div>
+            <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+                <button type="button" id="init-judge-demo-btn" class="btn btn-teal" data-i18n="judge.btn.init">
+                    Initialize Live Clinical Scenario
+                </button>
+                <button type="button" id="back-to-original-btn" class="btn btn-outline" data-i18n="judge.btn.original">
+                    Switch to Original Portal
+                </button>
+            </div>
+        </section>
+
+        <div id="judge-demo-alert" class="alert alert-info hidden"></div>
+
+        <!-- 1-Click Role Launchers -->
+        <section class="demo-role-grid">
+            <article class="demo-role-card">
+                <div>
+                    <span class="badge badge-info">Patient View</span>
+                    <h3 style="margin:0.5rem 0 0.25rem;font-size:1.05rem;">Kavya Sundaram</h3>
+                    <p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">
+                        Inspect Patient ID, Blood Group, Appointments, Vitals Trend Chart, Prescriptions, Lab Bookings, Transparent Billing & Consent Audit History.
+                    </p>
+                </div>
+                <div>
+                    <small style="display:block;color:var(--text-muted);margin-bottom:0.5rem;"><code>demo.patient@medcore.in</code></small>
+                    <button type="button" class="btn btn-primary btn-sm btn-full judge-launch-btn" data-role="PATIENT">Launch Patient Portal →</button>
+                </div>
+            </article>
+
+            <article class="demo-role-card teal">
+                <div>
+                    <span class="badge badge-success">Doctor View</span>
+                    <h3 style="margin:0.5rem 0 0.25rem;font-size:1.05rem;">Dr. Arjun Mehta</h3>
+                    <p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">
+                        Open consented patient dossiers, issue digital prescriptions, review AI risk suggestions, open Emergency Console & WebRTC Telemedicine.
+                    </p>
+                </div>
+                <div>
+                    <small style="display:block;color:var(--text-muted);margin-bottom:0.5rem;"><code>demo.doctor@medcore.in</code></small>
+                    <button type="button" class="btn btn-teal btn-sm btn-full judge-launch-btn" data-role="DOCTOR">Launch Doctor Workstation →</button>
+                </div>
+            </article>
+
+            <article class="demo-role-card">
+                <div>
+                    <span class="badge badge-info">Nurse View</span>
+                    <h3 style="margin:0.5rem 0 0.25rem;font-size:1.05rem;">Meera Krishnan</h3>
+                    <p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">
+                        Manage ICU care schedules, enter live vital readings (with critical threshold alerts), log Medication Administration (MAR), and track emergencies.
+                    </p>
+                </div>
+                <div>
+                    <small style="display:block;color:var(--text-muted);margin-bottom:0.5rem;"><code>demo.nurse@medcore.in</code></small>
+                    <button type="button" class="btn btn-primary btn-sm btn-full judge-launch-btn" data-role="NURSE">Launch Nurse Workstation →</button>
+                </div>
+            </article>
+
+            <article class="demo-role-card teal">
+                <div>
+                    <span class="badge badge-warn">Admin & Analytics</span>
+                    <h3 style="margin:0.5rem 0 0.25rem;font-size:1.05rem;">Suresh Menon</h3>
+                    <p style="margin:0;font-size:0.83rem;color:var(--text-secondary);">
+                        Explore live SQL hospital analytics, 10 ICU/Emergency/General beds, 10 pharmacy batches, lab report uploads, and security audit logs.
+                    </p>
+                </div>
+                <div>
+                    <small style="display:block;color:var(--text-muted);margin-bottom:0.5rem;"><code>demo.admin@medcore.in</code></small>
+                    <button type="button" class="btn btn-teal btn-sm btn-full judge-launch-btn" data-role="ADMIN">Launch Admin Analytics →</button>
+                </div>
+            </article>
+        </section>
+
+        <!-- Architecture & Judge Explanation Cards -->
+        <section class="judge-arch-grid">
+            <div class="card">
+                <h3 class="card-title">1. Problem & Safety Mission</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    Eliminates fragmented hospital records, hidden billing surprises, delayed critical triage, and unauthorized record snooping through one unified relational database.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title">2. Tech Stack & C++17 Engine</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    HTML5/CSS3/ES6+ frontend + Java 17 Spring Boot 3 REST backend + 33-table MySQL schema + C++17 deterministic emergency acuity scoring & telemetry engine.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title">3. Human-in-the-Loop AI & Triage</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    AI clinical risk/conflict analysis and C++ triage scoring are strictly advisory (`advisoryOnly=true`). Licensed doctors review, override, and approve every decision.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title">4. Transparent Billing & Audit</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    Every consultation, lab test, medicine dispense, and bed room-day automatically updates itemized invoices with BigDecimal precision and immutable audit logs.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title">5. Security, MFA & Consent</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    BCrypt-12 passwords, RFC 6238 TOTP MFA, strict RBAC, revocable JWT sessions, patient consent controls, suspicious login alerts, and encrypted MySQL backups.
+                </p>
+            </div>
+            <div class="card">
+                <h3 class="card-title">6. Real WebRTC & 6 Languages</h3>
+                <p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0;">
+                    Live peer-to-peer WebRTC video consultations (`RTCPeerConnection`) plus instant translation across English, Tamil, Hindi, Telugu, Malayalam, and Kannada.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Hospital Info & Quick Language Pill Strip -->
+    <footer class="landing-footer">
+        <div class="footer-contact">
+            <span><strong>MedCore Hospital</strong>, Health City</span>
+            <span>+91 98765 43210</span>
+            <span>support@medcorehospital.in</span>
+        </div>
+        <div class="lang-pill-bar" role="group" aria-label="Quick Language Switcher">
+            <button type="button" class="lang-pill-btn" data-lang="en">EN</button>
+            <button type="button" class="lang-pill-btn" data-lang="ta">TA</button>
+            <button type="button" class="lang-pill-btn" data-lang="hi">HI</button>
+            <button type="button" class="lang-pill-btn" data-lang="te">TE</button>
+            <button type="button" class="lang-pill-btn" data-lang="ml">ML</button>
+            <button type="button" class="lang-pill-btn" data-lang="kn">KN</button>
+        </div>
+    </footer>
+</div>
+
+<!-- Forgot Password Modal -->
+<div id="forgot-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+        <div class="card-header">
+            <h3 class="card-title" data-i18n="btn.forgot">Forgot Password?</h3>
+            <button type="button" id="close-forgot-modal" class="btn btn-outline btn-sm" data-i18n="btn.cancel">Cancel</button>
+        </div>
+        <div id="forgot-alert" class="alert hidden"></div>
+        <form id="forgot-request-form">
+            <div class="form-group">
+                <label for="forgot-email" data-i18n="field.email">Email Address</label>
+                <input id="forgot-email" type="email" required>
+            </div>
+            <div style="margin-top:0.85rem;text-align:right;">
+                <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn.reset.request">Send Reset Request</button>
+            </div>
+        </form>
+        <hr style="border:none;border-top:1px solid var(--border-light);margin:1rem 0;">
+        <form id="reset-confirm-form">
+            <div class="form-group" style="margin-bottom:0.65rem;">
+                <label for="reset-token-input" data-i18n="field.reset.token">Reset Token</label>
+                <input id="reset-token-input" type="text" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0.85rem;">
+                <label for="reset-new-password" data-i18n="field.new.password">New Password</label>
+                <input id="reset-new-password" type="password" required minlength="8">
+            </div>
+            <div style="text-align:right;">
+                <button type="submit" class="btn btn-teal btn-sm" data-i18n="btn.reset.confirm">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/js/i18n/i18n-engine.js"></script>
+<script src="/js/i18n/en.js"></script>
+<script src="/js/i18n/ta.js"></script>
+<script src="/js/i18n/hi.js"></script>
+<script src="/js/i18n/te.js"></script>
+<script src="/js/i18n/ml.js"></script>
+<script src="/js/i18n/kn.js"></script>
+<script src="/js/api-client.js"></script>
+<script src="/js/auth-page.js"></script>
+</body>
+</html>
