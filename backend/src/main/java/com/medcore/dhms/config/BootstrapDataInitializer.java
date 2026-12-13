@@ -2,6 +2,8 @@ package com.medcore.dhms.config;
 
 import com.medcore.dhms.entity.*;
 import com.medcore.dhms.repository.*;
+import com.medcore.dhms.service.DemoScenarioService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,18 +20,24 @@ public class BootstrapDataInitializer implements CommandLineRunner {
     private final HospitalBedRepository hospitalBedRepository;
     private final LabTestRepository labTestRepository;
     private final PharmacyInventoryRepository pharmacyInventoryRepository;
+    private final DemoScenarioService demoScenarioService;
+    private final boolean autoSeedDemo;
 
     public BootstrapDataInitializer(
             RoleRepository roleRepository,
             MedicineRepository medicineRepository,
             HospitalBedRepository hospitalBedRepository,
             LabTestRepository labTestRepository,
-            PharmacyInventoryRepository pharmacyInventoryRepository) {
+            PharmacyInventoryRepository pharmacyInventoryRepository,
+            DemoScenarioService demoScenarioService,
+            @Value("${dhms.demo.auto-seed:false}") boolean autoSeedDemo) {
         this.roleRepository = roleRepository;
         this.medicineRepository = medicineRepository;
         this.hospitalBedRepository = hospitalBedRepository;
         this.labTestRepository = labTestRepository;
         this.pharmacyInventoryRepository = pharmacyInventoryRepository;
+        this.demoScenarioService = demoScenarioService;
+        this.autoSeedDemo = autoSeedDemo;
     }
 
     @Override
@@ -97,6 +105,14 @@ public class BootstrapDataInitializer implements CommandLineRunner {
                 pharmacyInventoryRepository.save(inv);
                 idx++;
             }
+        }
+
+        if (autoSeedDemo) {
+            roleRepository.flush();
+            medicineRepository.flush();
+            hospitalBedRepository.flush();
+            labTestRepository.flush();
+            demoScenarioService.ensureJudgeDemoData("127.0.0.1", "Startup-AutoSeed");
         }
     }
 

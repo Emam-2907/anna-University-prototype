@@ -83,7 +83,7 @@ public class DemoScenarioService {
     }
 
     @Transactional
-    public Map<String, Object> ensureJudgeDemoData(String ipAddress, String userAgent) {
+    public synchronized Map<String, Object> ensureJudgeDemoData(String ipAddress, String userAgent) {
         if (!demoEnabled) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_DEMO_DISABLED", "Demo provisioning is disabled");
         }

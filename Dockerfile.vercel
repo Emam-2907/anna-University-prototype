@@ -23,6 +23,7 @@ RUN chmod +x /app/triage_engine && mkdir -p /tmp/uploads/lab-reports
 
 ENV DHMS_CPP_TRIAGE_BIN=/app/triage_engine
 ENV DHMS_UPLOAD_DIR=/tmp/uploads/lab-reports
+ENV DHMS_DEMO_AUTO_SEED=true
 ENV PORT=80
 
 EXPOSE 80
