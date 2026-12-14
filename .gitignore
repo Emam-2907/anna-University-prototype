@@ -17,6 +17,7 @@ cpp-engine/triage_engine_test
 # Runtime uploads, backups & logs
 uploads/
 database/backups/
+database/mysql-data/
 *.log
 
 # IDE & OS files

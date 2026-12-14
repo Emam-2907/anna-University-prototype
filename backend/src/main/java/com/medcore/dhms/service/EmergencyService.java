@@ -7,7 +7,9 @@ import com.medcore.dhms.exception.ApiException;
 import com.medcore.dhms.integration.CppTriageBridgeService;
 import com.medcore.dhms.integration.SmsWebhookIntegrationService;
 import com.medcore.dhms.repository.DoctorRepository;
+import com.medcore.dhms.repository.EmergencyAssignmentRepository;
 import com.medcore.dhms.repository.EmergencyCaseRepository;
+import com.medcore.dhms.repository.HospitalBedRepository;
 import com.medcore.dhms.repository.PatientRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,8 @@ import java.util.UUID;
 public class EmergencyService {
 
     private final EmergencyCaseRepository emergencyCaseRepository;
+    private final EmergencyAssignmentRepository assignmentRepository;
+    private final HospitalBedRepository bedRepository;
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final CppTriageBridgeService cppTriageBridge;
@@ -32,6 +36,8 @@ public class EmergencyService {
 
     public EmergencyService(
             EmergencyCaseRepository emergencyCaseRepository,
+            EmergencyAssignmentRepository assignmentRepository,
+            HospitalBedRepository bedRepository,
             PatientRepository patientRepository,
             DoctorRepository doctorRepository,
             CppTriageBridgeService cppTriageBridge,
@@ -40,6 +46,8 @@ public class EmergencyService {
             AuditLogService auditLogService,
             PatientService patientService) {
         this.emergencyCaseRepository = emergencyCaseRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.bedRepository = bedRepository;
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.cppTriageBridge = cppTriageBridge;
@@ -176,6 +184,16 @@ public class EmergencyService {
             ec.setSeverityLevel(req.clinicianOverrideSeverity());
         }
         ec = emergencyCaseRepository.save(ec);
+
+        if ("DISCHARGED".equals(req.status()) || "TRANSFERRED".equals(req.status())) {
+            assignmentRepository.findTopByEmergencyCaseIdOrderByAssignedAtDesc(ec.getId()).ifPresent(assignment -> {
+                if (assignment.getBed() != null && "RESERVED".equals(assignment.getBed().getStatus())) {
+                    HospitalBed reservedBed = assignment.getBed();
+                    reservedBed.setStatus("AVAILABLE");
+                    bedRepository.save(reservedBed);
+                }
+            });
+        }
 
         auditLogService.record(actor, "EMERGENCY_STATUS_UPDATED", "EMERGENCY_CASE", ec.getCaseCode(),
                 "Status=" + req.status() + " overrideSeverity=" + ec.getClinicianOverrideSeverity(), ipAddress);

@@ -58,6 +58,11 @@ public class LabReport {
     @Column(name = "document_mime_type", length = 100)
     private String documentMimeType;
 
+    @Lob
+    @JsonIgnore
+    @Column(name = "document_content", columnDefinition = "LONGBLOB")
+    private byte[] documentContent;
+
     @Column(name = "doctor_review_notes", length = 500)
     private String doctorReviewNotes;
 
@@ -100,6 +105,8 @@ public class LabReport {
     public void setDocumentStoragePath(String documentStoragePath) { this.documentStoragePath = documentStoragePath; }
     public String getDocumentMimeType() { return documentMimeType; }
     public void setDocumentMimeType(String documentMimeType) { this.documentMimeType = documentMimeType; }
+    public byte[] getDocumentContent() { return documentContent; }
+    public void setDocumentContent(byte[] documentContent) { this.documentContent = documentContent; }
     public String getDoctorReviewNotes() { return doctorReviewNotes; }
     public void setDoctorReviewNotes(String doctorReviewNotes) { this.doctorReviewNotes = doctorReviewNotes; }
     public Instant getRequestedAt() { return requestedAt; }

@@ -75,7 +75,7 @@ public class BillingService {
 
     @Transactional
     public BillingView addChargeToInvoice(Long billingId, AddChargeItemRequest req, User actor, String ipAddress) {
-        Billing billing = billingRepository.findById(billingId)
+        Billing billing = billingRepository.findByIdForUpdate(billingId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INVOICE_NOT_FOUND", "Invoice not found"));
 
         addChargeLineInternal(billing, req.category(), req.description(), req.quantity(), req.unitAmount(), actor.getId());
@@ -113,7 +113,7 @@ public class BillingService {
 
     @Transactional
     public PaymentView recordPayment(RecordPaymentRequest req, User actor, Patient actingPatient, String ipAddress) {
-        Billing billing = billingRepository.findById(req.billingId())
+        Billing billing = billingRepository.findByIdForUpdate(req.billingId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INVOICE_NOT_FOUND", "Invoice not found"));
 
         if (actingPatient != null && !billing.getPatient().getId().equals(actingPatient.getId())) {
@@ -172,6 +172,14 @@ public class BillingService {
         return paymentRepository.findByPatientIdOrderByPaidAtDesc(patientId).stream()
                 .map(this::toPaymentView)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasPrescriptionCharges(Long patientId, String prescriptionCode) {
+        if (prescriptionCode == null || prescriptionCode.isBlank()) return false;
+        return billingRepository.findByPatientIdOrderByIssuedAtDesc(patientId).stream()
+                .anyMatch(b -> (b.getChargeNotes() != null && b.getChargeNotes().contains(prescriptionCode))
+                        || b.getItems().stream().anyMatch(i -> i.getDescription() != null && i.getDescription().contains(prescriptionCode)));
     }
 
     @Transactional(readOnly = true)

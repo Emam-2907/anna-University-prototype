@@ -30,14 +30,20 @@ public class LabManagementService {
     private static final Set<String> ALLOWED_MIME = Set.of(
             "application/pdf", "image/png", "image/jpeg", "text/plain"
     );
+    private static final Set<String> ALLOWED_FLAGS = Set.of(
+            "PENDING", "NORMAL", "ABNORMAL", "CRITICAL"
+    );
 
     private final LabTestRepository labTestRepository;
     private final LabReportRepository labReportRepository;
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
+    private final NurseRepository nurseRepository;
+    private final NurseAssignmentRepository nurseAssignmentRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final MedicalReportRepository medicalReportRepository;
     private final BillingService billingService;
+    private final DoctorService doctorService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
     private final Path uploadRoot;
@@ -47,9 +53,12 @@ public class LabManagementService {
             LabReportRepository labReportRepository,
             PatientRepository patientRepository,
             DoctorRepository doctorRepository,
+            NurseRepository nurseRepository,
+            NurseAssignmentRepository nurseAssignmentRepository,
             MedicalRecordRepository medicalRecordRepository,
             MedicalReportRepository medicalReportRepository,
             BillingService billingService,
+            DoctorService doctorService,
             NotificationService notificationService,
             AuditLogService auditLogService,
             @Value("${dhms.storage.upload-dir:./uploads/lab-reports}") String uploadDir) {
@@ -57,9 +66,12 @@ public class LabManagementService {
         this.labReportRepository = labReportRepository;
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
+        this.nurseRepository = nurseRepository;
+        this.nurseAssignmentRepository = nurseAssignmentRepository;
         this.medicalRecordRepository = medicalRecordRepository;
         this.medicalReportRepository = medicalReportRepository;
         this.billingService = billingService;
+        this.doctorService = doctorService;
         this.notificationService = notificationService;
         this.auditLogService = auditLogService;
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
@@ -74,6 +86,11 @@ public class LabManagementService {
     public LabReport bookTest(BookLabTestRequest req, User actor, String ipAddress) {
         Patient patient = patientRepository.findById(req.patientId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
+        if (actor != null && actor.getRole() != null && "ROLE_DOCTOR".equals(actor.getRole().getName())) {
+            Doctor actingDoctor = doctorRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Doctor profile required"));
+            doctorService.requireAuthorizedPatient(actingDoctor, patient.getId(), ipAddress);
+        }
         LabTest test = labTestRepository.findById(req.labTestId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "Lab test not found"));
 
@@ -162,8 +179,17 @@ public class LabManagementService {
     public LabReport uploadResultAndDocument(
             Long labReportId, String resultSummary, String abnormalityFlag,
             MultipartFile file, User actor, String ipAddress) {
+        if (abnormalityFlag == null || !ALLOWED_FLAGS.contains(abnormalityFlag)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_VALIDATION_FAILED",
+                    "Abnormality flag must be PENDING, NORMAL, ABNORMAL, or CRITICAL");
+        }
         LabReport lr = labReportRepository.findById(labReportId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "Lab report not found"));
+        if ("ROLE_DOCTOR".equals(actor.getRole().getName())) {
+            Doctor doc = doctorRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Doctor profile required"));
+            doctorService.requireAuthorizedPatient(doc, lr.getPatient().getId(), ipAddress);
+        }
 
         lr.setResultSummary(resultSummary.trim());
         lr.setAbnormalityFlag(abnormalityFlag);
@@ -177,7 +203,8 @@ public class LabManagementService {
                         "Only PDF, PNG, JPEG, or TXT lab report attachments are permitted");
             }
             try {
-                Files.createDirectories(uploadRoot);
+                byte[] bytes = file.getBytes();
+                lr.setDocumentContent(bytes);
                 String safeExt = switch (mime) {
                     case "application/pdf" -> ".pdf";
                     case "image/png" -> ".png";
@@ -185,14 +212,19 @@ public class LabManagementService {
                     default -> ".txt";
                 };
                 String storedName = lr.getLabReportCode() + "-" + UUID.randomUUID().toString().substring(0, 8) + safeExt;
-                Path target = uploadRoot.resolve(storedName).normalize();
-                if (!target.startsWith(uploadRoot)) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INVALID_PATH", "Invalid storage path");
-                }
-                Files.write(target, file.getBytes());
                 lr.setDocumentFilename(file.getOriginalFilename() != null ? file.getOriginalFilename() : storedName);
-                lr.setDocumentStoragePath(target.toString());
                 lr.setDocumentMimeType(mime);
+                try {
+                    Files.createDirectories(uploadRoot);
+                    Path target = uploadRoot.resolve(storedName).normalize();
+                    if (!target.startsWith(uploadRoot)) {
+                        throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INVALID_PATH", "Invalid storage path");
+                    }
+                    Files.write(target, bytes);
+                    lr.setDocumentStoragePath(target.toString());
+                } catch (IOException ignoredDisk) {
+                    // DB LONGBLOB documentContent remains authoritative across stateless/container restarts
+                }
             } catch (IOException ex) {
                 throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "ERR_UPLOAD_FAILED", "Failed to store lab document securely");
             }
@@ -229,6 +261,7 @@ public class LabManagementService {
     public LabReport doctorReviewReport(Long labReportId, Doctor doctor, LabDoctorReviewRequest req, String ipAddress) {
         LabReport lr = labReportRepository.findById(labReportId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "Lab report not found"));
+        doctorService.requireAuthorizedPatient(doctor, lr.getPatient().getId(), ipAddress);
         lr.setAbnormalityFlag(req.abnormalityFlag());
         lr.setDoctorReviewNotes(req.doctorReviewNotes());
         lr.setStatus("DOCTOR_REVIEWED");
@@ -255,24 +288,62 @@ public class LabManagementService {
     public LoadedLabDocument loadAuthorizedDocument(Long labReportId, User actor, Patient actingPatient, String ipAddress) {
         LabReport lr = labReportRepository.findById(labReportId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "Lab report not found"));
-        if (actingPatient != null && !lr.getPatient().getId().equals(actingPatient.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Cannot access another patient's lab document");
+        String role = actor.getRole().getName();
+        if ("ROLE_PATIENT".equals(role)) {
+            if (actingPatient == null || !lr.getPatient().getId().equals(actingPatient.getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Cannot access another patient's lab document");
+            }
+        } else if ("ROLE_DOCTOR".equals(role)) {
+            Doctor doc = doctorRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Doctor profile required"));
+            doctorService.requireAuthorizedPatient(doc, lr.getPatient().getId(), ipAddress);
+        } else if ("ROLE_NURSE".equals(role)) {
+            Nurse nurse = nurseRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Nurse profile required"));
+            if (!nurseAssignmentRepository.existsByNurseIdAndPatientIdAndActiveTrue(nurse.getId(), lr.getPatient().getId())) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "ERR_NURSE_NOT_ASSIGNED", "Nurse not assigned to patient");
+            }
         }
-        if (lr.getDocumentStoragePath() == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCUMENT_NOT_FOUND", "No attachment uploaded for this report");
+
+        byte[] bytes = lr.getDocumentContent();
+        if (bytes == null || bytes.length == 0) {
+            if (lr.getDocumentStoragePath() == null) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCUMENT_NOT_FOUND", "No attachment uploaded for this report");
+            }
+            try {
+                Path p = Paths.get(lr.getDocumentStoragePath()).toAbsolutePath().normalize();
+                bytes = Files.readAllBytes(p);
+            } catch (IOException ex) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCUMENT_NOT_FOUND", "Stored lab document unavailable");
+            }
         }
-        try {
-            Path p = Paths.get(lr.getDocumentStoragePath()).toAbsolutePath().normalize();
-            byte[] bytes = Files.readAllBytes(p);
-            auditLogService.record(actor, "LAB_DOCUMENT_ACCESSED", "PATIENT", lr.getPatient().getPatientUid(),
-                    "Accessed secure lab attachment for " + lr.getLabReportCode(), ipAddress);
-            return new LoadedLabDocument(lr.getDocumentFilename(), lr.getDocumentMimeType(), bytes);
-        } catch (IOException ex) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCUMENT_NOT_FOUND", "Stored lab document unavailable");
-        }
+        auditLogService.record(actor, "LAB_DOCUMENT_ACCESSED", "PATIENT", lr.getPatient().getPatientUid(),
+                "Accessed secure lab attachment for " + lr.getLabReportCode(), ipAddress);
+        return new LoadedLabDocument(lr.getDocumentFilename(), lr.getDocumentMimeType(), bytes);
     }
 
     public record LoadedLabDocument(String filename, String mimeType, byte[] bytes) {}
+
+    @Transactional(readOnly = true)
+    public List<LabReport> getReportsForActor(User actor) {
+        List<LabReport> all = labReportRepository.findAllByOrderByRequestedAtDesc();
+        String role = actor.getRole().getName();
+        if ("ROLE_DOCTOR".equals(role)) {
+            Doctor doc = doctorRepository.findByUserId(actor.getId()).orElse(null);
+            if (doc == null) return List.of();
+            return all.stream()
+                    .filter(r -> doctorService.isDoctorAuthorizedForPatient(doc, r.getPatient()))
+                    .toList();
+        }
+        if ("ROLE_NURSE".equals(role)) {
+            Nurse nurse = nurseRepository.findByUserId(actor.getId()).orElse(null);
+            if (nurse == null) return List.of();
+            return all.stream()
+                    .filter(r -> nurseAssignmentRepository.existsByNurseIdAndPatientIdAndActiveTrue(nurse.getId(), r.getPatient().getId()))
+                    .toList();
+        }
+        return all;
+    }
 
     @Transactional(readOnly = true)
     public List<LabReport> getAllReports() {

@@ -9,10 +9,10 @@ spring:
   application:
     name: dhms-phase1
   datasource:
-    url: jdbc:mysql://${DHMS_DB_HOST:127.0.0.1}:${DHMS_DB_PORT:3306}/${DHMS_DB_NAME:dhms_phase1}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+    url: ${DHMS_DB_URL:jdbc:mysql://${DHMS_DB_HOST:127.0.0.1}:${DHMS_DB_PORT:3306}/${DHMS_DB_NAME:dhms_phase1}?createDatabaseIfNotExist=${DHMS_DB_CREATE_IF_MISSING:true}&useSSL=${DHMS_DB_USE_SSL:false}&requireSSL=${DHMS_DB_REQUIRE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata}
     username: ${DHMS_DB_USER:root}
     password: ${DHMS_DB_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: ${DHMS_DB_DRIVER:com.mysql.cj.jdbc.Driver}
     hikari:
       maximum-pool-size: 15
       minimum-idle: 3

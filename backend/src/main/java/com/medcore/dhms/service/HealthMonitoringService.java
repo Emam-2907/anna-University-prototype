@@ -21,7 +21,10 @@ public class HealthMonitoringService {
     private final HealthReadingRepository readingRepository;
     private final MonitoringAlertRepository alertRepository;
     private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
+    private final NurseRepository nurseRepository;
     private final NurseAssignmentRepository nurseAssignmentRepository;
+    private final DoctorService doctorService;
     private final WearableDeviceIntegrationService deviceIntegration;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
@@ -30,14 +33,20 @@ public class HealthMonitoringService {
             HealthReadingRepository readingRepository,
             MonitoringAlertRepository alertRepository,
             PatientRepository patientRepository,
+            DoctorRepository doctorRepository,
+            NurseRepository nurseRepository,
             NurseAssignmentRepository nurseAssignmentRepository,
+            DoctorService doctorService,
             WearableDeviceIntegrationService deviceIntegration,
             NotificationService notificationService,
             AuditLogService auditLogService) {
         this.readingRepository = readingRepository;
         this.alertRepository = alertRepository;
         this.patientRepository = patientRepository;
+        this.doctorRepository = doctorRepository;
+        this.nurseRepository = nurseRepository;
         this.nurseAssignmentRepository = nurseAssignmentRepository;
+        this.doctorService = doctorService;
         this.deviceIntegration = deviceIntegration;
         this.notificationService = notificationService;
         this.auditLogService = auditLogService;
@@ -45,8 +54,7 @@ public class HealthMonitoringService {
 
     @Transactional
     public HealthReading recordClinicalVitals(RecordVitalsRequest req, User actor, String sourceType, String ipAddress) {
-        Patient patient = patientRepository.findById(req.patientId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
+        Patient patient = requireAuthorizedClinicalAccess(req.patientId(), actor, ipAddress);
 
         HealthReading reading = new HealthReading();
         reading.setPatient(patient);
@@ -115,6 +123,12 @@ public class HealthMonitoringService {
     }
 
     @Transactional(readOnly = true)
+    public List<HealthReading> getAuthorizedPatientReadings(Long patientId, User actor, String ipAddress) {
+        requireAuthorizedClinicalAccess(patientId, actor, ipAddress);
+        return readingRepository.findByPatientIdOrderByRecordedAtDesc(patientId);
+    }
+
+    @Transactional(readOnly = true)
     public List<MonitoringAlert> getPatientAlerts(Long patientId) {
         return alertRepository.findByPatientIdOrderByCreatedAtDesc(patientId);
     }
@@ -124,10 +138,35 @@ public class HealthMonitoringService {
         return alertRepository.findByAcknowledgedFalseOrderByCreatedAtDesc();
     }
 
+    @Transactional(readOnly = true)
+    public List<MonitoringAlert> getOpenAlertsForActor(User actor) {
+        List<MonitoringAlert> all = alertRepository.findByAcknowledgedFalseOrderByCreatedAtDesc();
+        if (actor == null || actor.getRole() == null || "ROLE_ADMIN".equals(actor.getRole().getName())) {
+            return all;
+        }
+        String role = actor.getRole().getName();
+        if ("ROLE_DOCTOR".equals(role)) {
+            Doctor doc = doctorRepository.findByUserId(actor.getId()).orElse(null);
+            if (doc == null) return List.of();
+            return all.stream()
+                    .filter(al -> doctorService.isDoctorAuthorizedForPatient(doc, al.getPatient()))
+                    .toList();
+        }
+        if ("ROLE_NURSE".equals(role)) {
+            Nurse nurse = nurseRepository.findByUserId(actor.getId()).orElse(null);
+            if (nurse == null) return List.of();
+            return all.stream()
+                    .filter(al -> nurseAssignmentRepository.existsByNurseIdAndPatientIdAndActiveTrue(nurse.getId(), al.getPatient().getId()))
+                    .toList();
+        }
+        return List.of();
+    }
+
     @Transactional
     public MonitoringAlert acknowledgeAlert(Long alertId, User actor, String ipAddress) {
         MonitoringAlert alert = alertRepository.findById(alertId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "Monitoring alert not found"));
+        requireAuthorizedClinicalAccess(alert.getPatient().getId(), actor, ipAddress);
         alert.setAcknowledged(true);
         alert.setAcknowledgedByUserId(actor.getId());
         alert.setAcknowledgedAt(Instant.now());
@@ -136,6 +175,29 @@ public class HealthMonitoringService {
         auditLogService.record(actor, "MONITORING_ALERT_ACK", "MONITORING_ALERT", String.valueOf(alertId),
                 "Acknowledged alert for patient=" + alert.getPatient().getPatientUid(), ipAddress);
         return alert;
+    }
+
+    private Patient requireAuthorizedClinicalAccess(Long patientId, User actor, String ipAddress) {
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
+        if (actor == null || actor.getRole() == null || "ROLE_ADMIN".equals(actor.getRole().getName())) {
+            return patient;
+        }
+        String role = actor.getRole().getName();
+        if ("ROLE_DOCTOR".equals(role)) {
+            Doctor doc = doctorRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Doctor profile required"));
+            return doctorService.requireAuthorizedPatient(doc, patientId, ipAddress);
+        }
+        if ("ROLE_NURSE".equals(role)) {
+            Nurse nurse = nurseRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Nurse profile required"));
+            if (!nurseAssignmentRepository.existsByNurseIdAndPatientIdAndActiveTrue(nurse.getId(), patientId)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "ERR_NURSE_NOT_ASSIGNED", "Nurse is not assigned to this patient");
+            }
+            return patient;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Clinical access denied");
     }
 
     private record ThresholdViolation(String severity, String parameter, String observed, String rule, String message) {}

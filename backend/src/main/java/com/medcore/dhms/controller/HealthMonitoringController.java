@@ -62,9 +62,12 @@ public class HealthMonitoringController {
 
     @GetMapping("/patient/{patientId}")
     @PreAuthorize("hasAnyAuthority('ROLE_DOCTOR','ROLE_NURSE','ROLE_ADMIN')")
-    public ResponseEntity<Map<String, Object>> getPatientMonitoring(@PathVariable Long patientId) {
+    public ResponseEntity<Map<String, Object>> getPatientMonitoring(
+            @PathVariable Long patientId,
+            HttpServletRequest httpReq) {
+        User actor = securityUtils.getCurrentUser();
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("readings", monitoringService.getPatientReadings(patientId));
+        out.put("readings", monitoringService.getAuthorizedPatientReadings(patientId, actor, SecurityUtils.extractClientIp(httpReq)));
         out.put("alerts", monitoringService.getPatientAlerts(patientId));
         return ResponseEntity.ok(out);
     }
@@ -72,7 +75,7 @@ public class HealthMonitoringController {
     @GetMapping("/alerts")
     @PreAuthorize("hasAnyAuthority('ROLE_DOCTOR','ROLE_NURSE','ROLE_ADMIN')")
     public ResponseEntity<List<MonitoringAlert>> getOpenAlerts() {
-        return ResponseEntity.ok(monitoringService.getOpenAlerts());
+        return ResponseEntity.ok(monitoringService.getOpenAlertsForActor(securityUtils.getCurrentUser()));
     }
 
     @PostMapping("/alerts/{alertId}/acknowledge")

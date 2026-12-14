@@ -36,9 +36,11 @@ public class AiClinicalSupportController {
     }
 
     @GetMapping("/patient/{patientId}")
-    public ResponseEntity<List<AiAnalysisRecord>> getPatientAnalyses(@PathVariable Long patientId) {
-        securityUtils.getCurrentDoctor();
-        return ResponseEntity.ok(aiService.getForPatient(patientId));
+    public ResponseEntity<List<AiAnalysisRecord>> getPatientAnalyses(
+            @PathVariable Long patientId,
+            HttpServletRequest httpReq) {
+        Doctor doctor = securityUtils.getCurrentDoctor();
+        return ResponseEntity.ok(aiService.getForPatient(patientId, doctor, SecurityUtils.extractClientIp(httpReq)));
     }
 
     @PutMapping("/records/{analysisId}/review")

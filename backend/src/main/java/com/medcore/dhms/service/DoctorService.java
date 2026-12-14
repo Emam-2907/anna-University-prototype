@@ -230,7 +230,7 @@ public class DoctorService {
 
             medicineCharges.add(new ChargeItemInput(
                     "MEDICINE",
-                    med.getBrandName() + " (" + med.getGenericName() + " " + med.getStrength() + ")",
+                    "[" + rx.getPrescriptionCode() + "] " + med.getBrandName() + " (" + med.getGenericName() + " " + med.getStrength() + ")",
                     line.quantity(),
                     med.getUnitPrice()
             ));
@@ -336,7 +336,7 @@ public class DoctorService {
         return patientService.getProfile(patient);
     }
 
-    private Patient requireAuthorizedPatient(Doctor doctor, Long patientId, String ipAddress) {
+    public Patient requireAuthorizedPatient(Doctor doctor, Long patientId, String ipAddress) {
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
         if (!isDoctorAuthorizedForPatient(doctor, patient)) {
@@ -348,7 +348,7 @@ public class DoctorService {
         return patient;
     }
 
-    private boolean isDoctorAuthorizedForPatient(Doctor doctor, Patient patient) {
+    public boolean isDoctorAuthorizedForPatient(Doctor doctor, Patient patient) {
         // Explicit consent check: if a consent record exists and is revoked, deny unless active emergency assignment
         Optional<PatientConsent> explicitConsent = consentRepository.findByPatientIdAndDoctorIdAndScope(
                 patient.getId(), doctor.getId(), "FULL_CLINICAL_HISTORY");

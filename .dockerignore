@@ -1,6 +1,7 @@
 backend/target/
 uploads/
 database/backups/
+database/mysql-data/
 .git/
 *.log
 *.exe

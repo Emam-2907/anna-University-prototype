@@ -48,7 +48,7 @@ public class LabManagementController {
     @GetMapping("/reports")
     @PreAuthorize("hasAnyAuthority('ROLE_DOCTOR','ROLE_NURSE','ROLE_ADMIN')")
     public ResponseEntity<List<LabReport>> listAll() {
-        return ResponseEntity.ok(labService.getAllReports());
+        return ResponseEntity.ok(labService.getReportsForActor(securityUtils.getCurrentUser()));
     }
 
     @GetMapping("/patient/my")

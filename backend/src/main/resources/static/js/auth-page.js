@@ -62,6 +62,11 @@
     const registerForm = document.getElementById("unified-register-form");
     const loginBtn = document.getElementById("login-submit-btn");
     const regBtn = document.getElementById("register-submit-btn");
+    const portalHeading = document.getElementById("portal-heading");
+    const portalSubheading = document.getElementById("portal-subheading");
+
+    const patDobEl = document.getElementById("pat-dob");
+    if (patDobEl) patDobEl.max = new Date().toISOString().split("T")[0];
 
     // Restore remembered email (never password)
     const rememberedEmail = localStorage.getItem("dhms_remembered_email");
@@ -106,6 +111,31 @@
         regBtn.setAttribute("data-i18n", meta.regBtnKey);
         loginBtn.className = "btn btn-full " + meta.btnClass;
         regBtn.className = "btn " + meta.btnClass;
+
+        if (portalHeading && portalSubheading) {
+            if (activeView === "register") {
+                portalHeading.setAttribute("data-i18n", "register.heading");
+                portalHeading.textContent = "Create Your Account";
+                portalSubheading.setAttribute("data-i18n", "register.sub");
+                portalSubheading.textContent = "Register cleanly with role-based clinical security";
+            } else {
+                portalHeading.setAttribute("data-i18n", "welcome.title");
+                portalHeading.textContent = "Welcome Back!";
+                portalSubheading.setAttribute("data-i18n", "welcome.sub");
+                portalSubheading.textContent = "Login to access your personalized dashboard";
+            }
+        }
+
+        const baseRegFields = ["reg-name", "reg-email", "reg-phone", "reg-pass"];
+        const isPublicRegBlocked = activeView === "register" && activeRole === "ADMIN";
+        baseRegFields.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.required = activeView === "register" && !isPublicRegBlocked;
+                el.closest(".form-group")?.classList.toggle("hidden", isPublicRegBlocked);
+            }
+        });
+        regBtn.classList.toggle("hidden", isPublicRegBlocked);
 
         loginForm.classList.toggle("hidden", activeView !== "login");
         registerForm.classList.toggle("hidden", activeView !== "register");
@@ -297,8 +327,11 @@
             if (resp.resetToken) {
                 forgotAlert.textContent = "SMTP not configured on server; local reset token (15m): " + resp.resetToken;
                 document.getElementById("reset-token-input").value = resp.resetToken;
+            } else if (resp.delivery === "NONE") {
+                forgotAlert.className = "alert alert-warn";
+                forgotAlert.textContent = "Reset request recorded, but outbound SMTP email relay is not configured on this server. Contact your hospital administrator or use the Hackathon Judge Demo.";
             } else {
-                forgotAlert.textContent = "If the account exists, reset instructions have been processed.";
+                forgotAlert.textContent = "If the account exists, reset instructions have been sent.";
             }
             forgotAlert.classList.remove("hidden");
         } catch (err) {

@@ -16,7 +16,7 @@ public class AuditLogService {
         this.auditLogRepository = auditLogRepository;
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     public void record(User actor, String action, String entityType, String entityId, String details, String ipAddress) {
         AuditLog log = new AuditLog();
         if (actor != null) {

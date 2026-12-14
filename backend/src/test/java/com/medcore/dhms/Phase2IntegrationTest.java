@@ -2,7 +2,9 @@ package com.medcore.dhms;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.medcore.dhms.dto.AuthDtos.AdminRegisterRequest;
 import com.medcore.dhms.security.TotpMfaService;
+import com.medcore.dhms.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -34,6 +36,9 @@ class Phase2IntegrationTest {
 
     @Autowired
     private TotpMfaService totpMfaService;
+
+    @Autowired
+    private AuthService authService;
 
     @Test
     void fullPhase2EcosystemWorkflowsAndSecurity() throws Exception {
@@ -67,15 +72,23 @@ class Phase2IntegrationTest {
                 }
                 """);
 
-        String adminToken = registerAndGetToken("/api/auth/register/admin", """
-                {
-                  "fullName": "Suresh Menon",
-                  "email": "admin.menon@medcore.in",
-                  "phone": "+919700000003",
-                  "password": "AdminSecurePassword1!",
-                  "preferredLanguage": "ml"
-                }
-                """);
+        // Verify unauthenticated /api/auth/register/admin is blocked (401)
+        mockMvc.perform(post("/api/auth/register/admin")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fullName": "Unauthorized Admin",
+                                  "email": "unauth.admin@medcore.in",
+                                  "phone": "+919700000099",
+                                  "password": "AdminSecurePassword1!",
+                                  "preferredLanguage": "en"
+                                }
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        String adminToken = authService.registerAdmin(new AdminRegisterRequest(
+                "Suresh Menon", "admin.menon@medcore.in", "+919700000003", "AdminSecurePassword1!", "ml"
+        ), "127.0.0.1", "IntegrationTest").token();
 
         String patToken = registerAndGetToken("/api/auth/register/patient", """
                 {

@@ -35,11 +35,10 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_users_role FOREIGN KEY (role_id) REFERENCES roles(id),
-    CONSTRAINT chk_users_lang CHECK (preferred_language IN ('en','ta','hi','te','ml','kn'))
+    CONSTRAINT chk_users_lang CHECK (preferred_language IN ('en','ta','hi','te','ml','kn')),
+    INDEX idx_users_role (role_id),
+    INDEX idx_users_email (email)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_users_role ON users(role_id);
-CREATE INDEX idx_users_email ON users(email);
 
 -- 3. USER SESSIONS (Stateful revocation & active session tracking)
 CREATE TABLE IF NOT EXISTS user_sessions (
@@ -51,11 +50,10 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at TIMESTAMP NOT NULL,
     revoked BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_sessions_user (user_id),
+    INDEX idx_sessions_expires (expires_at)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_sessions_user ON user_sessions(user_id);
-CREATE INDEX idx_sessions_expires ON user_sessions(expires_at);
 
 -- 4. PASSWORD RESET TOKENS
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
@@ -65,10 +63,9 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     expires_at TIMESTAMP NOT NULL,
     used BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_prt_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_prt_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_prt_user (user_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_prt_user ON password_reset_tokens(user_id);
 
 -- 5. DOCTORS
 CREATE TABLE IF NOT EXISTS doctors (
@@ -87,11 +84,10 @@ CREATE TABLE IF NOT EXISTS doctors (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_doctors_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT chk_doctor_status CHECK (availability_status IN ('AVAILABLE','IN_CONSULTATION','ON_EMERGENCY','OFF_DUTY')),
-    CONSTRAINT chk_doctor_fee CHECK (consultation_fee >= 0)
+    CONSTRAINT chk_doctor_fee CHECK (consultation_fee >= 0),
+    INDEX idx_doctors_dept (department),
+    INDEX idx_doctors_emergency (emergency_duty, availability_status)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_doctors_dept ON doctors(department);
-CREATE INDEX idx_doctors_emergency ON doctors(emergency_duty, availability_status);
 
 -- 6. PATIENTS
 CREATE TABLE IF NOT EXISTS patients (
@@ -116,11 +112,10 @@ CREATE TABLE IF NOT EXISTS patients (
     CONSTRAINT fk_patients_doctor FOREIGN KEY (assigned_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
     CONSTRAINT chk_patient_gender CHECK (gender IN ('MALE','FEMALE','OTHER')),
     CONSTRAINT chk_patient_blood CHECK (blood_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-','UNKNOWN')),
-    CONSTRAINT chk_patient_care_status CHECK (care_status IN ('STABLE','OBSERVATION','CRITICAL','DISCHARGED'))
+    CONSTRAINT chk_patient_care_status CHECK (care_status IN ('STABLE','OBSERVATION','CRITICAL','DISCHARGED')),
+    INDEX idx_patients_doctor (assigned_doctor_id),
+    INDEX idx_patients_status (care_status)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_patients_doctor ON patients(assigned_doctor_id);
-CREATE INDEX idx_patients_status ON patients(care_status);
 
 -- 7. PATIENT CONSENTS (Granular Indian Healthcare Data Privacy / DISHA / DPDP Consent)
 CREATE TABLE IF NOT EXISTS patient_consents (
@@ -154,11 +149,10 @@ CREATE TABLE IF NOT EXISTS appointments (
     CONSTRAINT fk_appt_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_appt_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE,
     CONSTRAINT chk_appt_status CHECK (status IN ('SCHEDULED','CHECKED_IN','IN_PROGRESS','COMPLETED','CANCELLED')),
-    CONSTRAINT chk_appt_priority CHECK (priority_level IN ('NORMAL','FOLLOW_UP','URGENT'))
+    CONSTRAINT chk_appt_priority CHECK (priority_level IN ('NORMAL','FOLLOW_UP','URGENT')),
+    INDEX idx_appt_patient_time (patient_id, scheduled_at),
+    INDEX idx_appt_doctor_time (doctor_id, scheduled_at)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_appt_patient_time ON appointments(patient_id, scheduled_at);
-CREATE INDEX idx_appt_doctor_time ON appointments(doctor_id, scheduled_at);
 
 -- 9. MEDICAL RECORDS (Consultations & Treatment Progress)
 CREATE TABLE IF NOT EXISTS medical_records (
@@ -179,11 +173,10 @@ CREATE TABLE IF NOT EXISTS medical_records (
     CONSTRAINT fk_mr_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_mr_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
     CONSTRAINT fk_mr_appt FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
-    CONSTRAINT chk_mr_progress CHECK (treatment_progress IN ('ACTIVE','IMPROVING','MONITORING','CRITICAL','COMPLETED'))
+    CONSTRAINT chk_mr_progress CHECK (treatment_progress IN ('ACTIVE','IMPROVING','MONITORING','CRITICAL','COMPLETED')),
+    INDEX idx_mr_patient (patient_id, visit_date),
+    INDEX idx_mr_doctor (doctor_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_mr_patient ON medical_records(patient_id, visit_date);
-CREATE INDEX idx_mr_doctor ON medical_records(doctor_id);
 
 -- 10. MEDICINES (Master Pharmacy Catalog)
 CREATE TABLE IF NOT EXISTS medicines (
@@ -213,10 +206,9 @@ CREATE TABLE IF NOT EXISTS prescriptions (
     CONSTRAINT fk_rx_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_rx_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
     CONSTRAINT fk_rx_mr FOREIGN KEY (medical_record_id) REFERENCES medical_records(id) ON DELETE SET NULL,
-    CONSTRAINT chk_rx_status CHECK (status IN ('ACTIVE','DISPENSED','COMPLETED','CANCELLED'))
+    CONSTRAINT chk_rx_status CHECK (status IN ('ACTIVE','DISPENSED','COMPLETED','CANCELLED')),
+    INDEX idx_rx_patient (patient_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_rx_patient ON prescriptions(patient_id);
 
 -- 11b. PRESCRIPTION ITEMS (Normalized medicine lines per prescription)
 CREATE TABLE IF NOT EXISTS prescription_items (
@@ -253,10 +245,9 @@ CREATE TABLE IF NOT EXISTS medical_reports (
     CONSTRAINT fk_rep_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
     CONSTRAINT fk_rep_mr FOREIGN KEY (medical_record_id) REFERENCES medical_records(id) ON DELETE SET NULL,
     CONSTRAINT chk_rep_flag CHECK (abnormality_flag IN ('PENDING','NORMAL','ABNORMAL','CRITICAL')),
-    CONSTRAINT chk_rep_status CHECK (status IN ('RECOMMENDED','SAMPLE_COLLECTED','IN_LAB','COMPLETED'))
+    CONSTRAINT chk_rep_status CHECK (status IN ('RECOMMENDED','SAMPLE_COLLECTED','IN_LAB','COMPLETED')),
+    INDEX idx_rep_patient (patient_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_rep_patient ON medical_reports(patient_id);
 
 -- 13. BILLING (Centralized Transparent Hospital Billing)
 CREATE TABLE IF NOT EXISTS billing (
@@ -283,10 +274,9 @@ CREATE TABLE IF NOT EXISTS billing (
         AND room_charges >= 0 AND other_charges >= 0
         AND total_amount >= 0 AND paid_amount >= 0 AND remaining_amount >= 0
     ),
-    CONSTRAINT chk_bill_status CHECK (status IN ('UNPAID','PARTIALLY_PAID','PAID','WAIVED'))
+    CONSTRAINT chk_bill_status CHECK (status IN ('UNPAID','PARTIALLY_PAID','PAID','WAIVED')),
+    INDEX idx_bill_patient (patient_id, issued_at)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_bill_patient ON billing(patient_id, issued_at);
 
 -- 13b. BILLING LINE ITEMS (Itemized auditability for every rupee charged)
 CREATE TABLE IF NOT EXISTS billing_items (
@@ -320,11 +310,10 @@ CREATE TABLE IF NOT EXISTS payments (
     CONSTRAINT fk_pay_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT chk_pay_amount CHECK (amount > 0),
     CONSTRAINT chk_pay_method CHECK (payment_method IN ('UPI','CARD','NET_BANKING','CASH','INSURANCE')),
-    CONSTRAINT chk_pay_status CHECK (status IN ('SUCCESS','PENDING','FAILED','REFUNDED'))
+    CONSTRAINT chk_pay_status CHECK (status IN ('SUCCESS','PENDING','FAILED','REFUNDED')),
+    INDEX idx_pay_billing (billing_id),
+    INDEX idx_pay_patient (patient_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_pay_billing ON payments(billing_id);
-CREATE INDEX idx_pay_patient ON payments(patient_id);
 
 -- 15. EMERGENCY CASES
 CREATE TABLE IF NOT EXISTS emergency_cases (
@@ -354,11 +343,10 @@ CREATE TABLE IF NOT EXISTS emergency_cases (
     CONSTRAINT fk_em_doctor FOREIGN KEY (assigned_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
     CONSTRAINT fk_em_user FOREIGN KEY (registered_by_user_id) REFERENCES users(id),
     CONSTRAINT chk_em_severity CHECK (severity_level IN ('CRITICAL','HIGH','MODERATE','LOW')),
-    CONSTRAINT chk_em_status CHECK (status IN ('REGISTERED','TRIAGED','IN_TREATMENT','STABILIZED','TRANSFERRED','DISCHARGED'))
+    CONSTRAINT chk_em_status CHECK (status IN ('REGISTERED','TRIAGED','IN_TREATMENT','STABILIZED','TRANSFERRED','DISCHARGED')),
+    INDEX idx_em_priority (status, priority_score DESC),
+    INDEX idx_em_doctor (assigned_doctor_id)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_em_priority ON emergency_cases(status, priority_score DESC);
-CREATE INDEX idx_em_doctor ON emergency_cases(assigned_doctor_id);
 
 -- 16. NOTIFICATIONS
 CREATE TABLE IF NOT EXISTS notifications (
@@ -373,10 +361,9 @@ CREATE TABLE IF NOT EXISTS notifications (
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_notif_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT chk_notif_severity CHECK (severity IN ('INFO','WARNING','CRITICAL'))
+    CONSTRAINT chk_notif_severity CHECK (severity IN ('INFO','WARNING','CRITICAL')),
+    INDEX idx_notif_user_read (user_id, is_read, created_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_notif_user_read ON notifications(user_id, is_read, created_at DESC);
 
 -- 17. AUDIT LOGS (Immutable Security & Billing Accountability Trail)
 CREATE TABLE IF NOT EXISTS audit_logs (
@@ -390,8 +377,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     ip_address VARCHAR(64) NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'SUCCESS',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_audit_user FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+    CONSTRAINT fk_audit_user FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_audit_entity (entity_type, entity_id),
+    INDEX idx_audit_actor (actor_user_id, created_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id);
-CREATE INDEX idx_audit_actor ON audit_logs(actor_user_id, created_at DESC);

@@ -23,6 +23,8 @@
     let dash = null;
     let medicines = [];
 
+    I18N.onLanguageChange(() => { if (dash) renderAll(); });
+
     async function loadAll() {
         try {
             const [d, meds] = await Promise.all([
@@ -94,24 +96,62 @@
             : `<div class="alert alert-info" style="margin:0;">No open vital alerts.</div>`;
         alertsEl.querySelectorAll(".ack-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/monitoring/alerts/${btn.dataset.id}/acknowledge`, { method: "POST" });
-                loadAll();
+                try {
+                    await API.request(`/api/monitoring/alerts/${btn.dataset.id}/acknowledge`, { method: "POST" });
+                    API.showToast("Alert acknowledged.");
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
 
-        document.getElementById("nurse-notifications-list").innerHTML = notifs.length
-            ? notifs.map(n => `<div class="alert ${n.severity === "CRITICAL" ? "alert-error" : "alert-info"}"><strong>${API.esc(n.title)}</strong><div>${API.esc(n.message)}</div><small>${API.esc(API.formatDateTime(n.createdAt))}</small></div>`).join("")
+        const emEl = document.getElementById("nurse-emergency-cases");
+        if (emEl) {
+            const emCases = (dash.emergencyCases || []).filter(e => e.status !== "DISCHARGED");
+            emEl.innerHTML = emCases.length
+                ? `<table><thead><tr><th>Case</th><th>Patient</th><th>Severity</th><th>Doctor</th><th>Status</th></tr></thead><tbody>` +
+                  emCases.map(e => `<tr>
+                      <td><strong>${API.esc(e.caseCode)}</strong></td>
+                      <td>${API.esc(e.patientName)} (${e.age}y)<br><small>${API.esc(e.symptoms)}</small></td>
+                      <td><span class="badge ${e.severityLevel === "CRITICAL" ? "badge-danger" : "badge-warn"}">${API.esc(I18N.tEnum(e.severityLevel))}</span></td>
+                      <td>${e.assignedDoctorName ? "Dr. " + API.esc(e.assignedDoctorName) : "Pending"}</td>
+                      <td><span class="badge badge-neutral">${API.esc(API.formatToken(e.status))}</span></td>
+                  </tr>`).join("") + `</tbody></table>`
+                : `<div class="alert alert-info" style="margin:0;">No active hospital emergency cases.</div>`;
+        }
+
+        const notifEl = document.getElementById("nurse-notifications-list");
+        notifEl.innerHTML = notifs.length
+            ? notifs.map(n => `<div class="alert ${n.severity === "CRITICAL" ? "alert-error" : "alert-info"}" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+                  <div><strong>${API.esc(n.title)}</strong><div>${API.esc(n.message)}</div><small>${API.esc(API.formatDateTime(n.createdAt))}</small></div>
+                  ${n.read ? `<span class="badge badge-neutral">Read</span>` : `<button type="button" class="btn btn-outline btn-sm nurse-mark-read" data-id="${n.id}">Mark Read</button>`}
+              </div>`).join("")
             : `<div class="alert alert-info" style="margin:0;">No notifications yet.</div>`;
+        notifEl.querySelectorAll(".nurse-mark-read").forEach(btn => {
+            btn.addEventListener("click", async () => {
+                try {
+                    await API.request(`/api/nurse/notifications/${btn.dataset.id}/read`, { method: "POST" });
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
+            });
+        });
     }
 
     document.getElementById("nurse-shift-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        await API.request("/api/nurse/shift", {
-            method: "PUT",
-            body: JSON.stringify({ shiftStatus: document.getElementById("nrs-shift-sel").value })
-        });
-        API.showToast("Shift updated.");
-        loadAll();
+        try {
+            await API.request("/api/nurse/shift", {
+                method: "PUT",
+                body: JSON.stringify({ shiftStatus: document.getElementById("nrs-shift-sel").value })
+            });
+            API.showToast("Shift updated.");
+            loadAll();
+        } catch (err) {
+            API.showToast(err.message, true);
+        }
     });
 
     document.getElementById("nurse-vitals-form").addEventListener("submit", async (e) => {

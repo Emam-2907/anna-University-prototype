@@ -83,6 +83,10 @@ public class PharmacyService {
             inv.setBatchNumber(req.batchNumber().trim());
             inv.setStockQuantity(req.quantity());
         } else {
+            if (!inv.getMedicine().getId().equals(med.getId())) {
+                throw new ApiException(HttpStatus.CONFLICT, "ERR_MISMATCH",
+                        "Batch " + inv.getBatchNumber() + " belongs to " + inv.getMedicine().getBrandName());
+            }
             inv.setStockQuantity(inv.getStockQuantity() + req.quantity());
         }
         inv.setCategory(req.category().trim());
@@ -123,53 +127,59 @@ public class PharmacyService {
 
         for (PrescriptionItem line : rx.getItems()) {
             Medicine med = line.getMedicine();
-            List<PharmacyInventory> batches = inventoryRepository.findByMedicineIdOrderByExpiryDateAsc(med.getId()).stream()
-                    .filter(b -> b.getExpiryDate().isAfter(today) && b.getStockQuantity() >= line.getQuantity())
-                    .toList();
-
-            if (batches.isEmpty()) {
+            List<PharmacyInventory> batches = inventoryRepository.findAvailableBatchesForUpdate(med.getId(), today);
+            int totalAvailable = batches.stream().mapToInt(PharmacyInventory::getStockQuantity).sum();
+            if (totalAvailable < line.getQuantity()) {
                 throw new ApiException(HttpStatus.CONFLICT, "ERR_OUT_OF_STOCK",
-                        "Insufficient unexpired stock for " + med.getBrandName() + " (needed " + line.getQuantity() + ")");
+                        "Insufficient unexpired stock for " + med.getBrandName() + " (needed " + line.getQuantity() + ", available " + totalAvailable + ")");
             }
 
-            PharmacyInventory batch = batches.get(0);
-            batch.setStockQuantity(batch.getStockQuantity() - line.getQuantity());
-            inventoryRepository.save(batch);
+            int remainingToPick = line.getQuantity();
+            for (PharmacyInventory batch : batches) {
+                if (remainingToPick <= 0) break;
+                int take = Math.min(remainingToPick, batch.getStockQuantity());
+                batch.setStockQuantity(batch.getStockQuantity() - take);
+                inventoryRepository.save(batch);
+                remainingToPick -= take;
 
-            BigDecimal lineCost = med.getUnitPrice().multiply(BigDecimal.valueOf(line.getQuantity()));
-            dispensedCharges.add(new ChargeItemInput(
-                    "MEDICINE",
-                    "Dispensed: " + med.getBrandName() + " (Batch " + batch.getBatchNumber() + ")",
-                    line.getQuantity(),
-                    med.getUnitPrice()
-            ));
+                BigDecimal batchCost = med.getUnitPrice().multiply(BigDecimal.valueOf(take));
+                dispensedCharges.add(new ChargeItemInput(
+                        "MEDICINE",
+                        "Dispensed: " + med.getBrandName() + " (Batch " + batch.getBatchNumber() + ")",
+                        take,
+                        med.getUnitPrice()
+                ));
 
-            MedicineTransaction tx = new MedicineTransaction();
-            tx.setTransactionCode("PTX-" + Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
-            tx.setInventory(batch);
-            tx.setMedicine(med);
-            tx.setPrescriptionId(rx.getId());
-            tx.setPatientId(rx.getPatient().getId());
-            tx.setTransactionType("DISPENSE");
-            tx.setQuantityDelta(-line.getQuantity());
-            tx.setUnitPrice(med.getUnitPrice());
-            tx.setTotalAmount(lineCost);
-            tx.setPerformedByUserId(actor.getId());
-            tx.setNotes(req.notes() != null ? req.notes() : "Dispensed against " + rx.getPrescriptionCode());
-            transactionRepository.save(tx);
+                MedicineTransaction tx = new MedicineTransaction();
+                tx.setTransactionCode("PTX-" + Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+                tx.setInventory(batch);
+                tx.setMedicine(med);
+                tx.setPrescriptionId(rx.getId());
+                tx.setPatientId(rx.getPatient().getId());
+                tx.setTransactionType("DISPENSE");
+                tx.setQuantityDelta(-take);
+                tx.setUnitPrice(med.getUnitPrice());
+                tx.setTotalAmount(batchCost);
+                tx.setPerformedByUserId(actor.getId());
+                tx.setNotes(req.notes() != null ? req.notes() : "Dispensed against " + rx.getPrescriptionCode());
+                transactionRepository.save(tx);
 
-            if (batch.getStockQuantity() <= batch.getReorderLevel()) {
-                notifyAdminsLowStock(batch, med);
+                if (batch.getStockQuantity() <= batch.getReorderLevel()) {
+                    notifyAdminsLowStock(batch, med);
+                }
             }
         }
 
         rx.setStatus("DISPENSED");
         rx = prescriptionRepository.save(rx);
 
-        billingService.createInvoice(new CreateInvoiceRequest(
-                rx.getPatient().getId(), null, dispensedCharges,
-                "Pharmacy dispensing settlement for " + rx.getPrescriptionCode()
-        ), actor, ipAddress);
+        // Avoid double-charging medicines already billed when DoctorService issued the prescription
+        if (!billingService.hasPrescriptionCharges(rx.getPatient().getId(), rx.getPrescriptionCode())) {
+            billingService.createInvoice(new CreateInvoiceRequest(
+                    rx.getPatient().getId(), null, dispensedCharges,
+                    "Pharmacy dispensing settlement for " + rx.getPrescriptionCode()
+            ), actor, ipAddress);
+        }
 
         notificationService.notifyUser(rx.getPatient().getUser(), "PHARMACY", "INFO",
                 "Prescription Dispensed",

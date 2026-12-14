@@ -73,6 +73,8 @@ public class AdminAnalyticsService {
 
         long totalBeds = beds.size();
         long occupiedBeds = beds.stream().filter(b -> "OCCUPIED".equals(b.getStatus())).count();
+        long reservedBeds = beds.stream().filter(b -> "RESERVED".equals(b.getStatus())).count();
+        long allocatedBeds = occupiedBeds + reservedBeds;
         long availableBeds = beds.stream().filter(b -> "AVAILABLE".equals(b.getStatus())).count();
 
         long lowStockCount = inventory.stream().filter(i -> i.getStockQuantity() <= i.getReorderLevel()).count();
@@ -109,9 +111,11 @@ public class AdminAnalyticsService {
 
         out.put("beds", Map.of(
                 "total", totalBeds,
-                "occupied", occupiedBeds,
+                "occupied", allocatedBeds,
+                "admitted", occupiedBeds,
+                "reserved", reservedBeds,
                 "available", availableBeds,
-                "occupancyPercent", totalBeds == 0 ? 0 : Math.round((occupiedBeds * 100.0) / totalBeds)
+                "occupancyPercent", totalBeds == 0 ? 0 : Math.round((allocatedBeds * 100.0) / totalBeds)
         ));
 
         out.put("laboratory", Map.of(

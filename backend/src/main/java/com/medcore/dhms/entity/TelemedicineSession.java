@@ -45,6 +45,12 @@ public class TelemedicineSession {
     @Column(name = "ice_candidates_json", columnDefinition = "TEXT")
     private String iceCandidatesJson;
 
+    @Column(name = "doctor_ice_candidates_json", columnDefinition = "TEXT")
+    private String doctorIceCandidatesJson;
+
+    @Column(name = "patient_ice_candidates_json", columnDefinition = "TEXT")
+    private String patientIceCandidatesJson;
+
     @Column(name = "consultation_notes", columnDefinition = "TEXT")
     private String consultationNotes;
 
@@ -81,6 +87,10 @@ public class TelemedicineSession {
     public void setPatientAnswerSdp(String patientAnswerSdp) { this.patientAnswerSdp = patientAnswerSdp; }
     public String getIceCandidatesJson() { return iceCandidatesJson; }
     public void setIceCandidatesJson(String iceCandidatesJson) { this.iceCandidatesJson = iceCandidatesJson; }
+    public String getDoctorIceCandidatesJson() { return doctorIceCandidatesJson; }
+    public void setDoctorIceCandidatesJson(String doctorIceCandidatesJson) { this.doctorIceCandidatesJson = doctorIceCandidatesJson; }
+    public String getPatientIceCandidatesJson() { return patientIceCandidatesJson; }
+    public void setPatientIceCandidatesJson(String patientIceCandidatesJson) { this.patientIceCandidatesJson = patientIceCandidatesJson; }
     public String getConsultationNotes() { return consultationNotes; }
     public void setConsultationNotes(String consultationNotes) { this.consultationNotes = consultationNotes; }
     public Instant getFollowUpAt() { return followUpAt; }

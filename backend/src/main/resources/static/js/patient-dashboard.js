@@ -434,19 +434,24 @@
                         const area = document.getElementById("pat-mfa-setup-area");
                         area.classList.remove("hidden");
                         area.innerHTML = `
-                            <p style="font-size:0.82rem;word-break:break-all;"><strong>Secret Key:</strong> <code>${API.esc(s.secret)}</code></p>
+                            ${s.qrDataUri ? `<div style="margin-bottom:0.65rem;"><img src="${API.esc(s.qrDataUri)}" alt="TOTP MFA QR Code" width="168" height="168" style="border:1px solid #cbd5e1;border-radius:8px;padding:4px;background:#ffffff;"></div>` : ""}
+                            <p style="font-size:0.82rem;word-break:break-all;margin:0 0 0.5rem;"><strong>Manual Setup Key:</strong> <code>${API.esc(s.secret)}</code></p>
                             <form id="pat-mfa-enable-form" style="display:flex;gap:0.5rem;">
                                 <input id="pat-mfa-en-code" type="text" pattern="\\d{6}" maxlength="6" placeholder="Enter 6-digit code" required>
                                 <button type="submit" class="btn btn-teal btn-sm">Verify & Enable</button>
                             </form>`;
                         document.getElementById("pat-mfa-enable-form").addEventListener("submit", async (ev) => {
                             ev.preventDefault();
-                            await API.request("/api/auth/mfa/enable", {
-                                method: "POST",
-                                body: JSON.stringify({ totpCode: document.getElementById("pat-mfa-en-code").value.trim() })
-                            });
-                            API.showToast("MFA enabled.");
-                            loadAll();
+                            try {
+                                await API.request("/api/auth/mfa/enable", {
+                                    method: "POST",
+                                    body: JSON.stringify({ totpCode: document.getElementById("pat-mfa-en-code").value.trim() })
+                                });
+                                API.showToast("MFA enabled.");
+                                loadAll();
+                            } catch (err) {
+                                API.showToast(err.message, true);
+                            }
                         });
                     } catch (err) {
                         API.showToast(err.message, true);
@@ -584,7 +589,7 @@
             e.preventDefault();
             const testId = document.getElementById("pat-lab-test").value;
             const docId = document.getElementById("pat-lab-doc").value;
-            if (!testId) return;
+            if (!testId || !dashboardData?.profile?.patientId) return;
             try {
                 await API.request("/api/lab/reports", {
                     method: "POST",

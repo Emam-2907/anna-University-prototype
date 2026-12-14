@@ -12,12 +12,12 @@
     <div class="brand">
         <div class="brand-mark" aria-hidden="true">+</div>
         <div>
-            <h1 class="brand-title" data-i18n="nav.telemedicine">Telemedicine Video Consultation</h1>
-            <p class="brand-subtitle" id="tm-topbar-sub">WebRTC Peer-to-Peer Encrypted Room</p>
+            <h1 class="brand-title" data-i18n="tm.title">Telemedicine Video Consultation</h1>
+            <p class="brand-subtitle" id="tm-topbar-sub" data-i18n="tm.subtitle">WebRTC Peer-to-Peer Encrypted Room</p>
         </div>
     </div>
     <div class="topbar-controls">
-        <button type="button" id="tm-back-btn" class="btn btn-outline btn-sm">Back to Dashboard</button>
+        <button type="button" id="tm-back-btn" class="btn btn-outline btn-sm" data-i18n="btn.back.dashboard">Back to Dashboard</button>
         <select id="lang-switcher" class="lang-select" aria-label="Select Language"></select>
         <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="btn.logout">Sign Out</button>
     </div>
@@ -28,21 +28,21 @@
 
     <div class="split-grid">
         <section class="card">
-            <div class="card-header"><h2 class="card-title">Schedule Online Consultation</h2></div>
+            <div class="card-header"><h2 class="card-title" data-i18n="tm.schedule.title">Schedule Online Consultation</h2></div>
             <form id="tm-schedule-form">
                 <div class="form-grid">
-                    <div class="form-group"><label for="tm-doctor">Doctor</label><select id="tm-doctor" required></select></div>
-                    <div class="form-group" id="tm-patient-wrap"><label for="tm-patient">Patient (Doctor scheduling)</label><select id="tm-patient"></select></div>
-                    <div class="form-group full"><label for="tm-datetime">Date & Time</label><input id="tm-datetime" type="datetime-local" required></div>
+                    <div class="form-group" id="tm-doctor-wrap"><label for="tm-doctor" data-i18n="field.doctor">Doctor</label><select id="tm-doctor"></select></div>
+                    <div class="form-group" id="tm-patient-wrap"><label for="tm-patient" data-i18n="tm.patient.label">Patient</label><select id="tm-patient"></select></div>
+                    <div class="form-group full"><label for="tm-datetime" data-i18n="field.datetime">Date & Time</label><input id="tm-datetime" type="datetime-local" required></div>
                 </div>
                 <div style="margin-top:0.85rem;text-align:right;">
-                    <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn.submit">Schedule Video Session</button>
+                    <button type="submit" class="btn btn-primary btn-sm" data-i18n="tm.btn.schedule">Schedule Video Session</button>
                 </div>
             </form>
         </section>
 
         <section class="card">
-            <div class="card-header"><h2 class="card-title">Active & Past Telemedicine Sessions</h2></div>
+            <div class="card-header"><h2 class="card-title" data-i18n="tm.sessions.title">Active & Past Telemedicine Sessions</h2></div>
             <div id="tm-sessions-table" class="table-wrap"></div>
         </section>
     </div>
@@ -51,11 +51,12 @@
         <div class="card-header">
             <h2 class="card-title" id="tm-room-title">WebRTC Consultation Room</h2>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                <button type="button" id="tm-start-media-btn" class="btn btn-teal btn-sm">Enable Camera & Mic</button>
-                <button type="button" id="tm-connect-btn" class="btn btn-primary btn-sm">Connect Peer (WebRTC)</button>
-                <button type="button" id="tm-hangup-btn" class="btn btn-danger btn-sm">End Call</button>
+                <button type="button" id="tm-start-media-btn" class="btn btn-teal btn-sm" data-i18n="tm.btn.media">Enable Camera & Mic</button>
+                <button type="button" id="tm-connect-btn" class="btn btn-primary btn-sm" data-i18n="tm.btn.connect">Connect Peer (WebRTC)</button>
+                <button type="button" id="tm-hangup-btn" class="btn btn-danger btn-sm" data-i18n="tm.btn.end">End Call</button>
             </div>
         </div>
+        <div id="tm-signal-status" class="alert alert-info" style="margin-bottom:0.85rem;">Room opened. Enable Camera & Mic, then click Connect Peer (WebRTC).</div>
         <div class="split-grid">
             <div>
                 <small style="font-weight:600;color:var(--text-secondary);">Local Camera</small>
@@ -70,7 +71,7 @@
             <form id="tm-complete-form" class="form-grid">
                 <div class="form-group full"><label for="tm-notes">Consultation Summary Notes</label><textarea id="tm-notes" rows="2" required minlength="3"></textarea></div>
                 <div class="form-group"><label for="tm-followup">Optional Follow-up Date/Time</label><input id="tm-followup" type="datetime-local"></div>
-                <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-teal btn-sm">Complete Consultation</button></div>
+                <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn btn-teal btn-sm" data-i18n="tm.btn.complete">Complete Consultation</button></div>
             </form>
         </div>
     </section>

@@ -5,6 +5,7 @@ import com.medcore.dhms.repository.*;
 import com.medcore.dhms.service.DemoScenarioService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -112,7 +113,11 @@ public class BootstrapDataInitializer implements CommandLineRunner {
             medicineRepository.flush();
             hospitalBedRepository.flush();
             labTestRepository.flush();
-            demoScenarioService.ensureJudgeDemoData("127.0.0.1", "Startup-AutoSeed");
+            try {
+                demoScenarioService.ensureJudgeDemoData("127.0.0.1", "Startup-AutoSeed");
+            } catch (DataIntegrityViolationException ignoredConcurrentSeed) {
+                // Another container instance seeded demo records concurrently
+            }
         }
     }
 

@@ -423,9 +423,25 @@
     }
 }
 
-@media (max-width: 560px) {
-    .demo-role-grid,
+@media (max-width: 640px) {
+    .demo-role-grid {
+        grid-template-columns: 1fr;
+    }
     .role-switcher {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .mode-switcher {
+        width: 100%;
+        justify-content: center;
+    }
+    .mode-btn {
+        padding: 0.4rem 0.65rem;
+        font-size: 0.78rem;
+    }
+    .portal-card {
+        padding: 1.25rem 1rem;
+    }
+    .auth-shell {
+        padding: 1rem 0.85rem;
     }
 }

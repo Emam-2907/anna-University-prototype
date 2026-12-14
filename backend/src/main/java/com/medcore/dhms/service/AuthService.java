@@ -1,5 +1,9 @@
 package com.medcore.dhms.service;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import com.medcore.dhms.dto.AuthDtos.*;
 import com.medcore.dhms.entity.*;
 import com.medcore.dhms.exception.ApiException;
@@ -292,11 +296,38 @@ public class AuthService {
         userRepository.save(user);
         auditLogService.record(user, "MFA_SECRET_GENERATED", "USER", String.valueOf(user.getId()),
                 "Generated TOTP MFA provisioning secret", ipAddress);
+        String uri = totpMfaService.buildProvisioningUri(user.getEmail(), secret);
         return Map.of(
                 "secret", secret,
-                "provisioningUri", totpMfaService.buildProvisioningUri(user.getEmail(), secret),
+                "provisioningUri", uri,
+                "qrDataUri", buildQrSvgDataUri(uri),
                 "mfaEnabled", user.isMfaEnabled()
         );
+    }
+
+    private String buildQrSvgDataUri(String content) {
+        try {
+            QRCodeWriter writer = new QRCodeWriter();
+            BitMatrix matrix = writer.encode(content, BarcodeFormat.QR_CODE, 168, 168,
+                    Map.of(EncodeHintType.MARGIN, 1));
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            StringBuilder path = new StringBuilder();
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (matrix.get(x, y)) {
+                        path.append("M").append(x).append(",").append(y).append("h1v1h-1z");
+                    }
+                }
+            }
+            String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + w + " " + h
+                    + "\" width=\"168\" height=\"168\" shape-rendering=\"crispEdges\">"
+                    + "<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>"
+                    + "<path d=\"" + path + "\" fill=\"#0f172a\"/></svg>";
+            return "data:image/svg+xml;base64," + Base64.getEncoder().encodeToString(svg.getBytes(StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     @Transactional

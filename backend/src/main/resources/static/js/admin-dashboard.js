@@ -22,6 +22,13 @@
 
     let analytics = null, bedsData = null, labReports = [], pharmacyData = null, medicines = [], integrations = [];
 
+    const expInput = document.getElementById("pr-exp");
+    if (expInput) {
+        expInput.min = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+    }
+
+    I18N.onLanguageChange(() => { if (analytics) renderAll(); });
+
     async function loadAll() {
         try {
             const [an, bd, lr, ph, meds, integ] = await Promise.all([
@@ -114,20 +121,25 @@
 
         document.querySelectorAll(".adm-discharge-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/beds/admissions/${btn.dataset.id}/discharge`, {
-                    method: "POST",
-                    body: JSON.stringify({ dischargeSummary: "Discharged from hospital administration desk." })
-                });
-                API.showToast("Discharged & room billing generated.");
-                loadAll();
+                try {
+                    await API.request(`/api/beds/admissions/${btn.dataset.id}/discharge`, {
+                        method: "POST",
+                        body: JSON.stringify({ dischargeSummary: "Discharged from hospital administration desk." })
+                    });
+                    API.showToast("Discharged & room billing generated.");
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
     }
 
     function renderLab() {
-        document.getElementById("lu-report").innerHTML = labReports.length
-            ? labReports.map(lr => `<option value="${lr.id}">${API.esc(lr.labReportCode)} – ${API.esc(lr.labTest?.testName || "-")} (${API.esc(lr.status)})</option>`).join("")
-            : `<option value="">No lab requests</option>`;
+        const uploadable = labReports.filter(lr => lr.status !== "DOCTOR_REVIEWED");
+        document.getElementById("lu-report").innerHTML = uploadable.length
+            ? uploadable.map(lr => `<option value="${lr.id}">${API.esc(lr.labReportCode)} – ${API.esc(lr.labTest?.testName || "-")} (${API.esc(API.formatToken(lr.status))})</option>`).join("")
+            : `<option value="">No pending lab requests</option>`;
 
         document.getElementById("adm-lab-table").innerHTML = labReports.length
             ? `<table><thead><tr><th>Code</th><th>Patient</th><th>Test</th><th>Barcode</th><th>Status</th><th>Advance</th></tr></thead><tbody>` +
@@ -136,19 +148,23 @@
                   <td>${API.esc(lr.patient?.user?.fullName || "-")}</td>
                   <td>${API.esc(lr.labTest?.testName || "-")}</td>
                   <td><code>${API.esc(lr.sampleBarcode || "-")}</code></td>
-                  <td><span class="badge badge-info">${API.esc(lr.status)}</span></td>
-                  <td>${lr.status === "REQUESTED" ? `<button type="button" class="btn btn-outline btn-sm collect-lab-btn" data-id="${lr.id}">Collect Sample</button>` : API.esc(lr.abnormalityFlag)}</td>
+                  <td><span class="badge badge-info">${API.esc(API.formatToken(lr.status))}</span></td>
+                  <td>${lr.status === "REQUESTED" ? `<button type="button" class="btn btn-outline btn-sm collect-lab-btn" data-id="${lr.id}">Collect Sample</button>` : API.esc(API.formatToken(lr.abnormalityFlag))}</td>
               </tr>`).join("") + `</tbody></table>`
             : `<div class="alert alert-info" style="margin:0;">No lab requests yet.</div>`;
 
         document.querySelectorAll(".collect-lab-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/lab/reports/${btn.dataset.id}/status`, {
-                    method: "PUT",
-                    body: JSON.stringify({ status: "SAMPLE_COLLECTED" })
-                });
-                API.showToast("Sample collected.");
-                loadAll();
+                try {
+                    await API.request(`/api/lab/reports/${btn.dataset.id}/status`, {
+                        method: "PUT",
+                        body: JSON.stringify({ status: "SAMPLE_COLLECTED" })
+                    });
+                    API.showToast("Sample collected.");
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
     }
@@ -171,7 +187,7 @@
                 </tr>`;
             }).join("") + `</tbody></table>`;
 
-        const pending = pharmacyData.pendingPrescriptions || [];
+        const pending = (pharmacyData.pendingPrescriptions || []).filter(rx => rx.status === "ACTIVE");
         document.getElementById("adm-rx-table").innerHTML = pending.length
             ? `<table><thead><tr><th>Rx</th><th>Patient</th><th>Items</th><th>Action</th></tr></thead><tbody>` +
               pending.map(rx => `<tr>
@@ -184,14 +200,16 @@
 
         document.querySelectorAll(".adm-disp-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
+                btn.disabled = true;
                 try {
                     await API.request("/api/pharmacy/dispense", {
                         method: "POST",
                         body: JSON.stringify({ prescriptionId: Number(btn.dataset.id) })
                     });
                     API.showToast("Dispensed & billed.");
-                    loadAll();
+                    await loadAll();
                 } catch (err) {
+                    btn.disabled = false;
                     API.showToast(err.message, true);
                 }
             });
@@ -254,12 +272,18 @@
 
     document.getElementById("adm-admit-form").addEventListener("submit", async (e) => {
         e.preventDefault();
+        const pid = document.getElementById("ab-pat").value;
+        const bid = document.getElementById("ab-bed").value;
+        if (!pid || !bid) {
+            API.showToast("Select both a patient and an available bed.", true);
+            return;
+        }
         try {
             await API.request("/api/beds/admit", {
                 method: "POST",
                 body: JSON.stringify({
-                    patientId: Number(document.getElementById("ab-pat").value),
-                    bedId: Number(document.getElementById("ab-bed").value),
+                    patientId: Number(pid),
+                    bedId: Number(bid),
                     admissionType: document.getElementById("ab-type").value,
                     reason: document.getElementById("ab-reason").value.trim()
                 })
@@ -281,14 +305,10 @@
         const f = document.getElementById("lu-file").files[0];
         if (f) fd.append("file", f);
         try {
-            const resp = await fetch(`/api/lab/reports/${id}/upload`, {
-                method: "POST",
-                headers: { "Authorization": "Bearer " + API.getSession().token },
-                body: fd
-            });
-            if (!resp.ok) throw new Error("Upload failed");
+            await API.requestMultipart(`/api/lab/reports/${id}/upload`, fd);
+            e.target.reset();
             API.showToast("Lab report uploaded.");
-            loadAll();
+            await loadAll();
         } catch (err) {
             API.showToast(err.message, true);
         }

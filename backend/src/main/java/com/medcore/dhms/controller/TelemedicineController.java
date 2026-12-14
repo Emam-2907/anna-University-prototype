@@ -67,7 +67,7 @@ public class TelemedicineController {
     @PutMapping("/sessions/{id}/signal")
     public ResponseEntity<TelemedicineSession> signal(
             @PathVariable Long id,
-            @RequestBody WebRtcSignalRequest request,
+            @Valid @RequestBody WebRtcSignalRequest request,
             HttpServletRequest httpReq) {
         return ResponseEntity.ok(telemedicineService.updateSignal(id, request, securityUtils.getCurrentUser(), SecurityUtils.extractClientIp(httpReq)));
     }

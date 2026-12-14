@@ -103,6 +103,57 @@
         }
     }
 
+    async function requestMultipart(url, formData) {
+        const headers = {};
+        const token = localStorage.getItem("dhms_token");
+        if (token) {
+            headers["Authorization"] = "Bearer " + token;
+        }
+        const resp = await fetch(url, { method: "POST", headers, body: formData });
+        const text = await resp.text();
+        let data = null;
+        try {
+            data = text ? JSON.parse(text) : null;
+        } catch (_) {
+            data = { message: text };
+        }
+        if (!resp.ok) {
+            const errCode = data?.errorCode || "";
+            const msg = window.DHMS_I18N
+                ? window.DHMS_I18N.tError(errCode, data?.message)
+                : (data?.message || "Upload failed");
+            const err = new Error(msg);
+            err.status = resp.status;
+            err.errorCode = errCode;
+            if (resp.status === 401) {
+                clearSession();
+                if (window.location.pathname !== "/" && window.location.pathname !== "/index.html") {
+                    window.location.href = "/index.html";
+                }
+            }
+            throw err;
+        }
+        return data;
+    }
+
+    function formatToken(val) {
+        if (!val) return "-";
+        const map = {
+            CPP_TRIAGE_ENGINE: "C++17 Acuity Engine",
+            CPP_NATIVE_ENGINE: "C++17 Native Engine",
+            CLINICAL_RULE_ENGINE: "Clinical Rule Engine",
+            GEMINI_AI_ADVISORY: "Gemini Clinical AI",
+            L3_CRITICAL_ESCALATION: "L3 Critical Escalation",
+            L2_URGENT: "L2 Urgent",
+            L1_STANDARD: "L1 Standard"
+        };
+        if (map[val]) return map[val];
+        return String(val)
+            .toLowerCase()
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
     function showToast(message, isError = false) {
         let el = document.getElementById("dhms-toast");
         if (!el) {
@@ -122,11 +173,13 @@
         saveSession,
         clearSession,
         request,
+        requestMultipart,
         requireRole,
         logout,
         esc,
         formatInr,
         formatDateTime,
+        formatToken,
         showToast
     };
 })();

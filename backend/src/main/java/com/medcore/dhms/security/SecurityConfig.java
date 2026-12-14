@@ -55,9 +55,11 @@ public class SecurityConfig {
                     "/", "/index.html", "/patient-dashboard.html", "/doctor-dashboard.html",
                     "/emergency.html", "/nurse-dashboard.html", "/admin-dashboard.html", "/telemedicine.html",
                     "/css/**", "/js/**", "/favicon.ico",
-                    "/api/auth/register/**", "/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password",
+                    "/api/auth/register/patient", "/api/auth/register/doctor", "/api/auth/register/nurse",
+                    "/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password",
                     "/api/public/**", "/api/health", "/api/monitoring/device-ingest"
                 ).permitAll()
+                .requestMatchers("/api/auth/register/admin").hasAuthority("ROLE_ADMIN")
                 .requestMatchers("/api/patient/**").hasAuthority("ROLE_PATIENT")
                 .requestMatchers("/api/doctor/**").hasAuthority("ROLE_DOCTOR")
                 .requestMatchers("/api/nurse/**").hasAuthority("ROLE_NURSE")

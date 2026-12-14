@@ -17,6 +17,7 @@
     let labCatalog = [];
     let labReports = [];
     let pharmacyData = { pendingPrescriptions: [] };
+    let selectedAiPatientId = null;
     let aiRecords = [];
 
     document.getElementById("logout-btn").addEventListener("click", API.logout);
@@ -62,7 +63,13 @@
             labReports = lRep || [];
             pharmacyData = pharm || { pendingPrescriptions: [] };
             if ((dash.patients || []).length > 0) {
-                aiRecords = await API.request(`/api/ai/patient/${dash.patients[0].patientId}`).catch(() => []);
+                const targetAiPid = selectedAiPatientId && dash.patients.some(p => String(p.patientId) === String(selectedAiPatientId))
+                    ? selectedAiPatientId
+                    : dash.patients[0].patientId;
+                selectedAiPatientId = String(targetAiPid);
+                aiRecords = await API.request(`/api/ai/patient/${targetAiPid}`).catch(() => []);
+            } else {
+                aiRecords = [];
             }
             renderAll();
         } catch (err) {
@@ -313,24 +320,32 @@
             : `<div class="alert alert-info" style="margin:0;">No unacknowledged monitoring alerts.</div>`;
         el.querySelectorAll(".ack-alert-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/monitoring/alerts/${btn.dataset.id}/acknowledge`, { method: "POST" });
-                API.showToast("Alert acknowledged.");
-                loadAll();
+                try {
+                    await API.request(`/api/monitoring/alerts/${btn.dataset.id}/acknowledge`, { method: "POST" });
+                    API.showToast("Alert acknowledged.");
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
     }
 
     function renderAiRecords() {
+        const aiSel = document.getElementById("ai-patient");
+        if (aiSel && selectedAiPatientId) {
+            aiSel.value = selectedAiPatientId;
+        }
         const el = document.getElementById("ai-records-list");
         if (!el) return;
         el.innerHTML = aiRecords.length
             ? aiRecords.map(r => `<div class="invoice-box" style="margin-bottom:0.75rem;">
                   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
-                      <strong>${API.esc(r.analysisType)} • Risk: ${API.esc(r.riskLevel)}</strong>
-                      <span class="badge ${r.approvalStatus === "APPROVED_BY_DOCTOR" ? "badge-success" : r.approvalStatus === "DISMISSED" ? "badge-neutral" : "badge-warn"}">${API.esc(r.approvalStatus)}</span>
+                      <strong>${API.esc(API.formatToken(r.analysisType))} • Risk: ${API.esc(r.riskLevel)}</strong>
+                      <span class="badge ${r.approvalStatus === "APPROVED_BY_DOCTOR" ? "badge-success" : r.approvalStatus === "DISMISSED" ? "badge-neutral" : "badge-warn"}">${API.esc(API.formatToken(r.approvalStatus))}</span>
                   </div>
                   <p style="margin:0.4rem 0;white-space:pre-line;">${API.esc(r.aiSuggestion)}</p>
-                  <small style="color:var(--text-muted);">Engine: ${API.esc(r.engineSource)}</small>
+                  <small style="color:var(--text-muted);">Engine: ${API.esc(API.formatToken(r.engineSource))}</small>
                   ${r.approvalStatus === "PENDING_DOCTOR_REVIEW" ? `
                       <div style="margin-top:0.5rem;display:flex;gap:0.5rem;">
                           <button type="button" class="btn btn-teal btn-sm ai-review-btn" data-id="${r.id}" data-status="APPROVED_BY_DOCTOR">Approve Suggestion</button>
@@ -341,12 +356,16 @@
 
         el.querySelectorAll(".ai-review-btn").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/ai/records/${btn.dataset.id}/review`, {
-                    method: "PUT",
-                    body: JSON.stringify({ approvalStatus: btn.dataset.status, doctorNotes: "Reviewed in Doctor Workstation" })
-                });
-                API.showToast("AI suggestion status updated.");
-                loadAll();
+                try {
+                    await API.request(`/api/ai/records/${btn.dataset.id}/review`, {
+                        method: "PUT",
+                        body: JSON.stringify({ approvalStatus: btn.dataset.status, doctorNotes: "Reviewed in Doctor Workstation" })
+                    });
+                    API.showToast("AI suggestion status updated.");
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
     }
@@ -367,12 +386,16 @@
                 : `<div class="alert alert-info" style="margin:0;">Beds Available: ${bedsData.availableBeds ?? 0} / ${bedsData.totalBeds ?? 0}. No active admissions.</div>`;
             bedsEl.querySelectorAll(".discharge-btn").forEach(btn => {
                 btn.addEventListener("click", async () => {
-                    await API.request(`/api/beds/admissions/${btn.dataset.id}/discharge`, {
-                        method: "POST",
-                        body: JSON.stringify({ dischargeSummary: "Clinically stabilized and discharged by physician." })
-                    });
-                    API.showToast("Patient discharged & room charge billed.");
-                    loadAll();
+                    try {
+                        await API.request(`/api/beds/admissions/${btn.dataset.id}/discharge`, {
+                            method: "POST",
+                            body: JSON.stringify({ dischargeSummary: "Clinically stabilized and discharged by physician." })
+                        });
+                        API.showToast("Patient discharged & room charge billed.");
+                        loadAll();
+                    } catch (err) {
+                        API.showToast(err.message, true);
+                    }
                 });
             });
         }
@@ -390,12 +413,16 @@
                 : `<div class="alert alert-info" style="margin:0;">No lab reports queued.</div>`;
             labEl.querySelectorAll(".review-lab-btn").forEach(btn => {
                 btn.addEventListener("click", async () => {
-                    await API.request(`/api/lab/reports/${btn.dataset.id}/review`, {
-                        method: "PUT",
-                        body: JSON.stringify({ abnormalityFlag: "NORMAL", doctorReviewNotes: "Reviewed and verified by physician" })
-                    });
-                    API.showToast("Lab report approved.");
-                    loadAll();
+                    try {
+                        await API.request(`/api/lab/reports/${btn.dataset.id}/review`, {
+                            method: "PUT",
+                            body: JSON.stringify({ abnormalityFlag: "NORMAL", doctorReviewNotes: "Reviewed and verified by physician" })
+                        });
+                        API.showToast("Lab report approved.");
+                        loadAll();
+                    } catch (err) {
+                        API.showToast(err.message, true);
+                    }
                 });
             });
         }
@@ -456,8 +483,12 @@
             </div>`).join("");
         el.querySelectorAll(".doc-mark-read").forEach(btn => {
             btn.addEventListener("click", async () => {
-                await API.request(`/api/doctor/notifications/${btn.dataset.id}/read`, { method: "POST" });
-                loadAll();
+                try {
+                    await API.request(`/api/doctor/notifications/${btn.dataset.id}/read`, { method: "POST" });
+                    loadAll();
+                } catch (err) {
+                    API.showToast(err.message, true);
+                }
             });
         });
     }
@@ -619,10 +650,22 @@
         }
     });
 
+    document.getElementById("ai-patient")?.addEventListener("change", async (e) => {
+        selectedAiPatientId = e.target.value;
+        if (!selectedAiPatientId) return;
+        try {
+            aiRecords = await API.request(`/api/ai/patient/${selectedAiPatientId}`);
+            renderAiRecords();
+        } catch (err) {
+            API.showToast(err.message, true);
+        }
+    });
+
     document.getElementById("ai-analyze-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         const patientId = document.getElementById("ai-patient").value;
         if (!patientId) return;
+        selectedAiPatientId = patientId;
         try {
             await API.request("/api/ai/analyze", {
                 method: "POST",

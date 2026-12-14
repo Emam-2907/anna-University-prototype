@@ -132,7 +132,7 @@ public class Phase2Dtos {
 
     // 8. Telemedicine
     public record CreateTelemedicineRequest(
-            @NotNull Long doctorId,
+            Long doctorId,
             Long patientId,
             Long appointmentId,
             @NotNull Instant scheduledAt
@@ -142,7 +142,7 @@ public class Phase2Dtos {
             String offerSdp,
             String answerSdp,
             String iceCandidatesJson,
-            String status
+            @Pattern(regexp = "SCHEDULED|WAITING_ROOM|IN_CALL|COMPLETED|CANCELLED") String status
     ) {}
 
     public record CompleteTelemedicineRequest(

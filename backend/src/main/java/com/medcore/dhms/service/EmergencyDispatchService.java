@@ -71,9 +71,14 @@ public class EmergencyDispatchService {
         if (req.bedId() != null) {
             HospitalBed bed = bedRepository.findByIdForUpdate(req.bedId())
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_BED_NOT_FOUND", "Emergency bed not found"));
+            HospitalBed previousBed = assignment.getBed();
             if (!"AVAILABLE".equals(bed.getStatus())
-                    && (assignment.getBed() == null || !assignment.getBed().getId().equals(bed.getId()))) {
+                    && (previousBed == null || !previousBed.getId().equals(bed.getId()))) {
                 throw new ApiException(HttpStatus.CONFLICT, "ERR_BED_OCCUPIED", "Bed " + bed.getBedCode() + " is already occupied/reserved");
+            }
+            if (previousBed != null && !previousBed.getId().equals(bed.getId()) && "RESERVED".equals(previousBed.getStatus())) {
+                previousBed.setStatus("AVAILABLE");
+                bedRepository.save(previousBed);
             }
             bed.setStatus("RESERVED");
             bedRepository.save(bed);

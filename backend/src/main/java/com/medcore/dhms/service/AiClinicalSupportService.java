@@ -26,6 +26,7 @@ public class AiClinicalSupportService {
     private final HealthReadingRepository healthReadingRepository;
     private final GeminiAiIntegrationService geminiService;
     private final AuditLogService auditLogService;
+    private final DoctorService doctorService;
 
     public AiClinicalSupportService(
             AiAnalysisRecordRepository aiRepository,
@@ -35,7 +36,8 @@ public class AiClinicalSupportService {
             MedicalReportRepository medicalReportRepository,
             HealthReadingRepository healthReadingRepository,
             GeminiAiIntegrationService geminiService,
-            AuditLogService auditLogService) {
+            AuditLogService auditLogService,
+            DoctorService doctorService) {
         this.aiRepository = aiRepository;
         this.patientRepository = patientRepository;
         this.medicalRecordRepository = medicalRecordRepository;
@@ -44,12 +46,12 @@ public class AiClinicalSupportService {
         this.healthReadingRepository = healthReadingRepository;
         this.geminiService = geminiService;
         this.auditLogService = auditLogService;
+        this.doctorService = doctorService;
     }
 
     @Transactional
     public AiAnalysisRecord generateAdvisoryAnalysis(Doctor doctor, AiAnalyzeRequest req, String ipAddress) {
-        Patient patient = patientRepository.findById(req.patientId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
+        Patient patient = doctorService.requireAuthorizedPatient(doctor, req.patientId(), ipAddress);
 
         List<MedicalRecord> records = medicalRecordRepository.findByPatientIdOrderByVisitDateDesc(patient.getId());
         List<Prescription> prescriptions = prescriptionRepository.findByPatientIdOrderByPrescribedAtDesc(patient.getId());
@@ -92,6 +94,7 @@ public class AiClinicalSupportService {
     public AiAnalysisRecord reviewAnalysis(Long analysisId, Doctor doctor, AiReviewRequest req, String ipAddress) {
         AiAnalysisRecord record = aiRepository.findById(analysisId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_NOT_FOUND", "AI analysis record not found"));
+        doctorService.requireAuthorizedPatient(doctor, record.getPatient().getId(), ipAddress);
 
         record.setApprovalStatus(req.approvalStatus());
         record.setReviewedByDoctorId(doctor.getId());
@@ -105,7 +108,8 @@ public class AiClinicalSupportService {
     }
 
     @Transactional(readOnly = true)
-    public List<AiAnalysisRecord> getForPatient(Long patientId) {
+    public List<AiAnalysisRecord> getForPatient(Long patientId, Doctor doctor, String ipAddress) {
+        doctorService.requireAuthorizedPatient(doctor, patientId, ipAddress);
         return aiRepository.findByPatientIdOrderByCreatedAtDesc(patientId);
     }
 

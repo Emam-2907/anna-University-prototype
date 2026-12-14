@@ -5,6 +5,7 @@ import com.medcore.dhms.dto.Phase2Dtos.CreateTelemedicineRequest;
 import com.medcore.dhms.dto.Phase2Dtos.WebRtcSignalRequest;
 import com.medcore.dhms.entity.*;
 import com.medcore.dhms.exception.ApiException;
+import com.medcore.dhms.integration.IntegrationRegistryService;
 import com.medcore.dhms.integration.WebRtcTurnIntegrationService;
 import com.medcore.dhms.repository.*;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,8 @@ public class TelemedicineService {
     private final DoctorRepository doctorRepository;
     private final AppointmentRepository appointmentRepository;
     private final WebRtcTurnIntegrationService rtcConfigService;
+    private final IntegrationRegistryService integrationRegistryService;
+    private final DoctorService doctorService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
 
@@ -34,6 +37,8 @@ public class TelemedicineService {
             DoctorRepository doctorRepository,
             AppointmentRepository appointmentRepository,
             WebRtcTurnIntegrationService rtcConfigService,
+            IntegrationRegistryService integrationRegistryService,
+            DoctorService doctorService,
             NotificationService notificationService,
             AuditLogService auditLogService) {
         this.sessionRepository = sessionRepository;
@@ -41,18 +46,28 @@ public class TelemedicineService {
         this.doctorRepository = doctorRepository;
         this.appointmentRepository = appointmentRepository;
         this.rtcConfigService = rtcConfigService;
+        this.integrationRegistryService = integrationRegistryService;
+        this.doctorService = doctorService;
         this.notificationService = notificationService;
         this.auditLogService = auditLogService;
     }
 
     @Transactional
     public TelemedicineSession scheduleSession(CreateTelemedicineRequest req, User actor, Patient actingPatient, String ipAddress) {
-        Patient patient = actingPatient != null
-                ? actingPatient
-                : patientRepository.findById(req.patientId() != null ? req.patientId() : -1L)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
-        Doctor doctor = doctorRepository.findById(req.doctorId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCTOR_NOT_FOUND", "Doctor not found"));
+        Doctor doctor;
+        Patient patient;
+        if (actingPatient != null) {
+            patient = actingPatient;
+            if (req.doctorId() == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_VALIDATION_FAILED", "Doctor selection is required");
+            }
+            doctor = doctorRepository.findById(req.doctorId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_DOCTOR_NOT_FOUND", "Doctor not found"));
+        } else {
+            doctor = doctorRepository.findByUserId(actor.getId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "ERR_ACCESS_DENIED", "Doctor profile required"));
+            patient = doctorService.requireAuthorizedPatient(doctor, req.patientId() != null ? req.patientId() : -1L, ipAddress);
+        }
 
         TelemedicineSession s = new TelemedicineSession();
         s.setSessionCode("TEL-" + Year.now().getValue() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
@@ -96,10 +111,19 @@ public class TelemedicineService {
             if (s.getStartedAt() == null) s.setStartedAt(Instant.now());
         }
         if (req.iceCandidatesJson() != null) {
+            boolean isDoctor = s.getDoctor().getUser().getId().equals(actor.getId());
+            if (isDoctor) {
+                s.setDoctorIceCandidatesJson(req.iceCandidatesJson());
+            } else {
+                s.setPatientIceCandidatesJson(req.iceCandidatesJson());
+            }
             s.setIceCandidatesJson(req.iceCandidatesJson());
         }
         if (req.status() != null && !req.status().isBlank()) {
             s.setStatus(req.status());
+            if ("COMPLETED".equals(req.status()) && s.getEndedAt() == null) {
+                s.setEndedAt(Instant.now());
+            }
         }
         s = sessionRepository.save(s);
         auditLogService.record(actor, "TELEMEDICINE_SIGNAL", "TELEMEDICINE", s.getSessionCode(),
@@ -110,6 +134,9 @@ public class TelemedicineService {
     @Transactional
     public TelemedicineSession completeSession(Long sessionId, CompleteTelemedicineRequest req, Doctor doctor, String ipAddress) {
         TelemedicineSession s = requireParticipantSession(sessionId, doctor.getUser());
+        if ("COMPLETED".equals(s.getStatus())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_VALIDATION_FAILED", "Telemedicine session is already completed");
+        }
         s.setConsultationNotes(req.consultationNotes().trim());
         s.setFollowUpAt(req.followUpAt());
         s.setStatus("COMPLETED");
@@ -159,7 +186,7 @@ public class TelemedicineService {
     public Map<String, Object> getRtcConfiguration() {
         return Map.of(
                 "iceServers", rtcConfigService.getIceServers(),
-                "status", rtcConfigService.getStatus()
+                "status", integrationRegistryService.sanitize(rtcConfigService.getStatus(), false)
         );
     }
 

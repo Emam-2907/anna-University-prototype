@@ -10,10 +10,10 @@ import java.util.concurrent.TimeUnit;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    /** Configures CDN/browser caching for static CSS and JS bundles to minimize container cold-start fan-out. */
+    /** Configures short-TTL CDN/browser caching for static CSS and JS bundles to avoid cold-start fan-out without stale assets. */
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        CacheControl staticCache = CacheControl.maxAge(1, TimeUnit.HOURS).cachePublic();
+        CacheControl staticCache = CacheControl.maxAge(60, TimeUnit.SECONDS).mustRevalidate().cachePublic();
         registry.addResourceHandler("/css/**")
                 .addResourceLocations("classpath:/static/css/")
                 .setCacheControl(staticCache);

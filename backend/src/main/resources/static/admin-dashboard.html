@@ -110,11 +110,11 @@
                     <div class="form-grid">
                         <div class="form-group"><label for="pr-med">Medicine</label><select id="pr-med" required></select></div>
                         <div class="form-group"><label for="pr-cat">Category</label><input id="pr-cat" type="text" required value="GENERAL_THERAPEUTIC"></div>
-                        <div class="form-group"><label for="pr-batch">Batch No.</label><input id="pr-batch" type="text" required placeholder="BTH-2026-099"></div>
+                        <div class="form-group"><label for="pr-batch">Batch No.</label><input id="pr-batch" type="text" required minlength="2" placeholder="BTH-2026-099"></div>
                         <div class="form-group"><label for="pr-qty">Quantity</label><input id="pr-qty" type="number" min="1" value="100" required></div>
                         <div class="form-group"><label for="pr-reorder">Reorder Level</label><input id="pr-reorder" type="number" min="1" value="25" required></div>
                         <div class="form-group"><label for="pr-exp">Expiry Date</label><input id="pr-exp" type="date" required></div>
-                        <div class="form-group full"><label for="pr-sup">Supplier</label><input id="pr-sup" type="text" required value="MedCore Central Pharma Supply"></div>
+                        <div class="form-group full"><label for="pr-sup">Supplier</label><input id="pr-sup" type="text" required minlength="2" value="MedCore Central Pharma Supply"></div>
                     </div>
                     <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-teal btn-sm">Restock Batch</button></div>
                 </form>
@@ -133,7 +133,7 @@
                     <div class="form-grid">
                         <div class="form-group"><label for="na-nurse">Registered Nurse</label><select id="na-nurse" required></select></div>
                         <div class="form-group"><label for="na-pat">Patient</label><select id="na-pat" required></select></div>
-                        <div class="form-group"><label for="na-sched">Care Schedule</label><input id="na-sched" type="text" required placeholder="Vitals q4h & Morning MAR"></div>
+                        <div class="form-group"><label for="na-sched">Care Schedule</label><input id="na-sched" type="text" required minlength="2" placeholder="Vitals q4h & Morning MAR"></div>
                         <div class="form-group"><label for="na-inst">Doctor Instructions</label><input id="na-inst" type="text"></div>
                     </div>
                     <div style="margin-top:0.85rem;text-align:right;"><button type="submit" class="btn btn-primary btn-sm">Assign Nurse</button></div>

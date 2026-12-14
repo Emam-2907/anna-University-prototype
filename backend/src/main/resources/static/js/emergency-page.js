@@ -7,6 +7,12 @@
     I18N.mountLanguageSelector(document.getElementById("lang-switcher"));
     I18N.applyTranslations();
 
+    const backLink = document.getElementById("em-back-link");
+    if (backLink) {
+        backLink.href = session.role === "ROLE_NURSE" ? "/nurse-dashboard.html"
+            : session.role === "ROLE_ADMIN" ? "/admin-dashboard.html" : "/doctor-dashboard.html";
+    }
+
     document.getElementById("logout-btn").addEventListener("click", API.logout);
     document.getElementById("refresh-btn").addEventListener("click", loadAll);
 
@@ -63,10 +69,10 @@
                   <td><strong>${API.esc(c.caseCode)}</strong><br><small>${API.esc(API.formatDateTime(c.registeredAt))}</small></td>
                   <td><strong>${API.esc(c.patientName)}</strong> (${c.age}y, ${API.esc(c.bloodGroup)})<br><small>${API.esc(c.symptoms)}</small></td>
                   <td>HR ${c.heartRate ?? "-"} | BP ${c.systolicBp ?? "-"} | SpO2 ${c.spo2 ?? "-"}% | ${c.consciousnessLevel}</td>
-                  <td><strong>${c.priorityScore}/100</strong><br><small>${API.esc(c.priorityEngineSource)}</small></td>
+                  <td><strong>${c.priorityScore}/100</strong><br><small>${API.esc(API.formatToken(c.priorityEngineSource))}</small></td>
                   <td><span class="badge ${c.severityLevel === "CRITICAL" ? "badge-danger" : c.severityLevel === "HIGH" ? "badge-warn" : "badge-info"}">${API.esc(I18N.tEnum(c.severityLevel))}</span></td>
                   <td>${c.assignedDoctorName ? "Dr. " + API.esc(c.assignedDoctorName) : "Unassigned"}</td>
-                  <td><span class="badge badge-neutral">${API.esc(c.status)}</span></td>
+                  <td><span class="badge badge-neutral">${API.esc(API.formatToken(c.status))}</span></td>
                   <td>
                       <select class="em-status-sel" data-id="${c.id}" style="width:auto;margin-bottom:0.3rem;">
                           <option value="REGISTERED" ${c.status === "REGISTERED" ? "selected" : ""}>Registered</option>
@@ -93,8 +99,8 @@
                   <td><strong>${API.esc(d.emergencyCase?.caseCode || "-")}</strong></td>
                   <td>${API.esc(d.ambulanceUnit || "Walk-in")} (${d.ambulanceEtaMinutes ?? "-"}m)</td>
                   <td>${API.esc(d.bed?.bedCode || "Unassigned")}</td>
-                  <td><span class="badge badge-info">${API.esc(d.dispatchStatus)}</span></td>
-                  <td><span class="badge ${d.escalationLevel === "L3_CRITICAL_ESCALATION" ? "badge-danger" : "badge-warn"}">${API.esc(d.escalationLevel)}</span></td>
+                  <td><span class="badge badge-info">${API.esc(API.formatToken(d.dispatchStatus))}</span></td>
+                  <td><span class="badge ${d.escalationLevel === "L3_CRITICAL_ESCALATION" ? "badge-danger" : "badge-warn"}">${API.esc(API.formatToken(d.escalationLevel))}</span></td>
               </tr>`).join("") + `</tbody></table>`
             : `<div class="alert alert-info" style="margin:0;">No ambulance/bed dispatches recorded yet.</div>`;
 
@@ -129,6 +135,10 @@
     document.getElementById("emergency-register-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const prefDoc = document.getElementById("em-pref-doc").value;
+        const optNum = (id) => {
+            const raw = document.getElementById(id).value;
+            return raw !== "" && raw !== null ? Number(raw) : null;
+        };
         try {
             await API.request("/api/emergency/cases", {
                 method: "POST",
@@ -138,10 +148,10 @@
                     age: Number(document.getElementById("em-age").value),
                     bloodGroup: document.getElementById("em-blood").value,
                     symptoms: document.getElementById("em-symptoms").value.trim(),
-                    heartRate: Number(document.getElementById("em-hr").value),
-                    systolicBp: Number(document.getElementById("em-sbp").value),
-                    spo2: Number(document.getElementById("em-spo2").value),
-                    temperatureC: Number(document.getElementById("em-temp").value),
+                    heartRate: optNum("em-hr"),
+                    systolicBp: optNum("em-sbp"),
+                    spo2: optNum("em-spo2"),
+                    temperatureC: optNum("em-temp"),
                     consciousnessLevel: document.getElementById("em-avpu").value,
                     chestPain: document.getElementById("em-chest").checked,
                     severeBleeding: document.getElementById("em-bleed").checked,

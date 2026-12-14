@@ -54,6 +54,12 @@ public class NurseService {
     @Transactional(readOnly = true)
     public Map<String, Object> getDashboard(Nurse nurse) {
         List<NurseAssignment> assignments = assignmentRepository.findByNurseIdAndActiveTrueOrderByAssignedAtDesc(nurse.getId());
+        java.util.Set<Long> assignedPatientIds = assignments.stream()
+                .map(a -> a.getPatient().getId())
+                .collect(java.util.stream.Collectors.toSet());
+        List<MonitoringAlert> assignedAlerts = monitoringService.getOpenAlerts().stream()
+                .filter(al -> assignedPatientIds.contains(al.getPatient().getId()))
+                .toList();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("profile", Map.of(
                 "nurseId", nurse.getId(),
@@ -65,7 +71,7 @@ public class NurseService {
         ));
         data.put("assignments", assignments);
         data.put("marHistory", marRepository.findByNurseIdOrderByAdministeredAtDesc(nurse.getId()));
-        data.put("openAlerts", monitoringService.getOpenAlerts());
+        data.put("openAlerts", assignedAlerts);
         data.put("emergencyCases", emergencyCaseRepository.findAllByOrderByPriorityScoreDescRegisteredAtDesc());
         data.put("notifications", notificationService.getForUser(nurse.getUser().getId()));
         return data;
@@ -87,7 +93,10 @@ public class NurseService {
         Patient patient = patientRepository.findById(req.patientId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_PATIENT_NOT_FOUND", "Patient not found"));
 
-        NurseAssignment na = new NurseAssignment();
+        NurseAssignment na = assignmentRepository.findByNurseIdAndActiveTrueOrderByAssignedAtDesc(nurse.getId()).stream()
+                .filter(existing -> existing.getPatient().getId().equals(patient.getId()))
+                .findFirst()
+                .orElseGet(NurseAssignment::new);
         na.setNurse(nurse);
         na.setPatient(patient);
         na.setCareSchedule(req.careSchedule().trim());

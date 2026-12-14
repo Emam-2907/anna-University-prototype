@@ -5,18 +5,39 @@
 
 USE dhms_phase1;
 
--- 1. Security & MFA extensions on users
-ALTER TABLE users
-    ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT FALSE,
-    ADD COLUMN IF NOT EXISTS mfa_secret VARCHAR(64) NULL,
-    ADD COLUMN IF NOT EXISTS last_login_ip VARCHAR(64) NULL,
-    ADD COLUMN IF NOT EXISTS last_user_agent VARCHAR(255) NULL;
+-- 1 & 2. Idempotent MySQL 8.0+ column helper for Phase 2 extensions
+DROP PROCEDURE IF EXISTS dhms_add_col_if_missing;
+DELIMITER $$
+CREATE PROCEDURE dhms_add_col_if_missing(
+    IN tbl_name VARCHAR(64),
+    IN col_name VARCHAR(64),
+    IN col_def VARCHAR(255)
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = tbl_name
+          AND COLUMN_NAME = col_name
+    ) THEN
+        SET @ddl = CONCAT('ALTER TABLE ', tbl_name, ' ADD COLUMN ', col_name, ' ', col_def);
+        PREPARE stmt FROM @ddl;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+    END IF;
+END$$
+DELIMITER ;
 
--- 2. Centralized communication delivery tracking on notifications
-ALTER TABLE notifications
-    ADD COLUMN IF NOT EXISTS delivery_channel VARCHAR(20) NOT NULL DEFAULT 'IN_APP',
-    ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) NOT NULL DEFAULT 'DELIVERED',
-    ADD COLUMN IF NOT EXISTS delivery_error VARCHAR(255) NULL;
+CALL dhms_add_col_if_missing('users', 'mfa_enabled', 'BOOLEAN NOT NULL DEFAULT FALSE');
+CALL dhms_add_col_if_missing('users', 'mfa_secret', 'VARCHAR(64) NULL');
+CALL dhms_add_col_if_missing('users', 'last_login_ip', 'VARCHAR(64) NULL');
+CALL dhms_add_col_if_missing('users', 'last_user_agent', 'VARCHAR(255) NULL');
+
+CALL dhms_add_col_if_missing('notifications', 'delivery_channel', "VARCHAR(20) NOT NULL DEFAULT 'IN_APP'");
+CALL dhms_add_col_if_missing('notifications', 'delivery_status', "VARCHAR(30) NOT NULL DEFAULT 'DELIVERED'");
+CALL dhms_add_col_if_missing('notifications', 'delivery_error', 'VARCHAR(255) NULL');
+
+DROP PROCEDURE IF EXISTS dhms_add_col_if_missing;
 
 -- 3. Suspicious Login & Security Events
 CREATE TABLE IF NOT EXISTS login_security_events (
@@ -30,10 +51,9 @@ CREATE TABLE IF NOT EXISTS login_security_events (
     details VARCHAR(500) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_lse_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT chk_lse_risk CHECK (risk_level IN ('LOW','MEDIUM','HIGH','CRITICAL'))
+    CONSTRAINT chk_lse_risk CHECK (risk_level IN ('LOW','MEDIUM','HIGH','CRITICAL')),
+    INDEX idx_lse_user (user_id, created_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_lse_user ON login_security_events(user_id, created_at DESC);
 
 -- 4. Smart Patient Health Monitoring
 CREATE TABLE IF NOT EXISTS health_readings (
@@ -53,10 +73,9 @@ CREATE TABLE IF NOT EXISTS health_readings (
     recorded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_hr_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_hr_user FOREIGN KEY (recorded_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT chk_hr_source CHECK (source_type IN ('MANUAL_CLINICAL','WEARABLE_DEVICE','PATIENT_SELF'))
+    CONSTRAINT chk_hr_source CHECK (source_type IN ('MANUAL_CLINICAL','WEARABLE_DEVICE','PATIENT_SELF')),
+    INDEX idx_hr_patient_time (patient_id, recorded_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_hr_patient_time ON health_readings(patient_id, recorded_at DESC);
 
 CREATE TABLE IF NOT EXISTS monitoring_alerts (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -75,10 +94,9 @@ CREATE TABLE IF NOT EXISTS monitoring_alerts (
     CONSTRAINT fk_ma_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
     CONSTRAINT fk_ma_reading FOREIGN KEY (reading_id) REFERENCES health_readings(id) ON DELETE CASCADE,
     CONSTRAINT fk_ma_doctor FOREIGN KEY (notified_doctor_id) REFERENCES doctors(id) ON DELETE SET NULL,
-    CONSTRAINT chk_ma_sev CHECK (severity IN ('WARNING','CRITICAL'))
+    CONSTRAINT chk_ma_sev CHECK (severity IN ('WARNING','CRITICAL')),
+    INDEX idx_ma_patient (patient_id, acknowledged, created_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_ma_patient ON monitoring_alerts(patient_id, acknowledged, created_at DESC);
 
 -- 5. AI-Assisted Clinical Support Records (Advisory only; Doctor Approval Required)
 CREATE TABLE IF NOT EXISTS ai_analysis_records (
@@ -100,10 +118,9 @@ CREATE TABLE IF NOT EXISTS ai_analysis_records (
     CONSTRAINT fk_ai_req_doc FOREIGN KEY (requested_by_doctor_id) REFERENCES doctors(id),
     CONSTRAINT fk_ai_rev_doc FOREIGN KEY (reviewed_by_doctor_id) REFERENCES doctors(id),
     CONSTRAINT chk_ai_type CHECK (analysis_type IN ('REPORT_SUMMARY','HISTORY_SUMMARY','MEDICATION_CONFLICT','RISK_ANALYSIS','TREND_ANALYSIS')),
-    CONSTRAINT chk_ai_status CHECK (approval_status IN ('PENDING_DOCTOR_REVIEW','APPROVED_BY_DOCTOR','DISMISSED'))
+    CONSTRAINT chk_ai_status CHECK (approval_status IN ('PENDING_DOCTOR_REVIEW','APPROVED_BY_DOCTOR','DISMISSED')),
+    INDEX idx_ai_patient (patient_id, created_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_ai_patient ON ai_analysis_records(patient_id, created_at DESC);
 
 -- 6. Hospital Bed Management, Admissions & Discharges
 CREATE TABLE IF NOT EXISTS hospital_beds (
@@ -118,10 +135,9 @@ CREATE TABLE IF NOT EXISTS hospital_beds (
     version BIGINT NOT NULL DEFAULT 0,
     CONSTRAINT fk_bed_patient FOREIGN KEY (current_patient_id) REFERENCES patients(id) ON DELETE SET NULL,
     CONSTRAINT chk_bed_ward CHECK (ward_type IN ('ICU','EMERGENCY','GENERAL_WARD')),
-    CONSTRAINT chk_bed_status CHECK (status IN ('AVAILABLE','OCCUPIED','MAINTENANCE','RESERVED'))
+    CONSTRAINT chk_bed_status CHECK (status IN ('AVAILABLE','OCCUPIED','MAINTENANCE','RESERVED')),
+    INDEX idx_bed_ward_status (ward_type, status)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_bed_ward_status ON hospital_beds(ward_type, status);
 
 CREATE TABLE IF NOT EXISTS admissions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -205,6 +221,7 @@ CREATE TABLE IF NOT EXISTS lab_reports (
     document_filename VARCHAR(255) NULL,
     document_storage_path VARCHAR(500) NULL,
     document_mime_type VARCHAR(100) NULL,
+    document_content LONGBLOB NULL,
     doctor_review_notes VARCHAR(500) NULL,
     requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     collected_at TIMESTAMP NULL,
@@ -215,10 +232,9 @@ CREATE TABLE IF NOT EXISTS lab_reports (
     CONSTRAINT fk_lr_test FOREIGN KEY (lab_test_id) REFERENCES lab_tests(id),
     CONSTRAINT fk_lr_mr FOREIGN KEY (medical_record_id) REFERENCES medical_records(id) ON DELETE SET NULL,
     CONSTRAINT fk_lr_rep FOREIGN KEY (medical_report_id) REFERENCES medical_reports(id) ON DELETE SET NULL,
-    CONSTRAINT chk_lr_status CHECK (status IN ('REQUESTED','SAMPLE_COLLECTED','PROCESSING','UPLOADED','DOCTOR_REVIEWED'))
+    CONSTRAINT chk_lr_status CHECK (status IN ('REQUESTED','SAMPLE_COLLECTED','PROCESSING','UPLOADED','DOCTOR_REVIEWED')),
+    INDEX idx_lr_patient (patient_id, requested_at DESC)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_lr_patient ON lab_reports(patient_id, requested_at DESC);
 
 -- 9. Pharmacy Inventory & Transactions
 CREATE TABLE IF NOT EXISTS pharmacy_inventory (
@@ -232,10 +248,9 @@ CREATE TABLE IF NOT EXISTS pharmacy_inventory (
     supplier_name VARCHAR(120) NOT NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_pi_med FOREIGN KEY (medicine_id) REFERENCES medicines(id),
-    CONSTRAINT chk_pi_stock CHECK (stock_quantity >= 0)
+    CONSTRAINT chk_pi_stock CHECK (stock_quantity >= 0),
+    INDEX idx_pi_expiry (expiry_date)
 ) ENGINE=InnoDB;
-
-CREATE INDEX idx_pi_expiry ON pharmacy_inventory(expiry_date);
 
 CREATE TABLE IF NOT EXISTS medicine_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -317,6 +332,8 @@ CREATE TABLE IF NOT EXISTS telemedicine_sessions (
     doctor_offer_sdp TEXT NULL,
     patient_answer_sdp TEXT NULL,
     ice_candidates_json TEXT NULL,
+    doctor_ice_candidates_json TEXT NULL,
+    patient_ice_candidates_json TEXT NULL,
     consultation_notes TEXT NULL,
     follow_up_at TIMESTAMP NULL,
     started_at TIMESTAMP NULL,
@@ -327,3 +344,31 @@ CREATE TABLE IF NOT EXISTS telemedicine_sessions (
     CONSTRAINT fk_tm_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
     CONSTRAINT chk_tm_status CHECK (status IN ('SCHEDULED','WAITING_ROOM','IN_CALL','COMPLETED','CANCELLED'))
 ) ENGINE=InnoDB;
+
+-- Upgrade existing Phase 2 tables if upgrading from earlier Phase 2 schema
+DELIMITER $$
+DROP PROCEDURE IF EXISTS dhms_add_col_if_missing$$
+CREATE PROCEDURE dhms_add_col_if_missing(
+    IN tbl_name VARCHAR(64),
+    IN col_name VARCHAR(64),
+    IN col_def VARCHAR(255)
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = tbl_name
+          AND COLUMN_NAME = col_name
+    ) THEN
+        SET @ddl = CONCAT('ALTER TABLE ', tbl_name, ' ADD COLUMN ', col_name, ' ', col_def);
+        PREPARE stmt FROM @ddl;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+    END IF;
+END$$
+DELIMITER ;
+
+CALL dhms_add_col_if_missing('lab_reports', 'document_content', 'LONGBLOB NULL');
+CALL dhms_add_col_if_missing('telemedicine_sessions', 'doctor_ice_candidates_json', 'TEXT NULL');
+CALL dhms_add_col_if_missing('telemedicine_sessions', 'patient_ice_candidates_json', 'TEXT NULL');
+DROP PROCEDURE IF EXISTS dhms_add_col_if_missing;
